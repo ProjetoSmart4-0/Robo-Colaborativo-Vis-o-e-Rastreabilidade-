@@ -43,7 +43,7 @@ import logging
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Any, Optional, Literal, List, Tuple
-
+from fastapi.responses import StreamingResponse, FileResponse
 import pika
 import jwt
 from fastapi import FastAPI, HTTPException, Depends, Security, Query, status
@@ -699,6 +699,12 @@ def root():
         "version": APP_VERSION,
     }
 
+@app.get("/twin")
+def serve_digital_twin():
+    html_path = Path(__file__).resolve().parents[2] / "docs" / "demo" / "ui_teste.html"
+    if not html_path.exists():
+        raise HTTPException(status_code=404, detail="Arquivo ui_teste.html não encontrado")
+    return FileResponse(html_path, media_type="text/html")
 
 @app.get("/health")
 def health_check():
