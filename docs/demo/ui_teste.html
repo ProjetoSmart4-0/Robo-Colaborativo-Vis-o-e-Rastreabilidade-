@@ -1,397 +1,418 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>IHM Gêmeo Digital 2D — Cobot UR3e & Garra SCHUNK EGH80</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { font-family: 'Segoe UI', Arial, sans-serif; margin: 20px; background-color: #0b1120; color: #f8fafc; }
-    h2, h3, h4 { color: #38bdf8; margin-top: 0; margin-bottom: 10px; }
-    .toolbar { background: #1e293b; padding: 14px; border-radius: 8px; margin-bottom: 18px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border: 1px solid #334155; }
-    input, select, button { padding: 8px 12px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; }
-    button { background: #0284c7; border: none; cursor: pointer; font-weight: 600; }
-    button:hover { background: #0369a1; }
-    .btn-green { background: #16a34a; }
-    .btn-green:hover { background: #15803d; }
-    .btn-blue { background: #2563eb; }
-    .btn-blue:hover { background: #1d4ed8; }
-    .btn-amber { background: #d97706; }
-    .btn-amber:hover { background: #b45309; }
-    .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
-    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
-    .panel { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
-    .led-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: bold; font-size: 0.85rem; }
-    .led-GREEN { background: #166534; color: #4ade80; }
-    .led-RED { background: #991b1b; color: #fca5a5; }
-    .led-BLUE { background: #1e40af; color: #93c5fd; }
-    .led-YELLOW { background: #854d0e; color: #fde047; }
-    .bar-bg { background: #0f172a; height: 12px; border-radius: 6px; overflow: hidden; margin: 5px 0 12px; border: 1px solid #334155; }
-    .bar-fill { background: #38bdf8; height: 100%; transition: width 0.25s ease; }
-    .card { border: 1px solid #334155; padding: 10px; margin-bottom: 8px; border-radius: 6px; background: #0f172a; font-size: 0.88rem; }
-    .card-ok { border-left: 5px solid #22c55e; }
-    .card-nok { border-left: 5px solid #ef4444; }
-    .status-connected { color: #4ade80; font-weight: bold; }
-    .status-disconnected { color: #f87171; font-weight: bold; }
-    .twin-stage { background: #0a101d; border: 1px solid #334155; border-radius: 10px; overflow: hidden; }
-    svg#robotTwin { width: 100%; height: auto; display: block; }
-    .hud-label { font-family: 'Consolas', 'Segoe UI', monospace; fill: #cbd5e1; font-size: 12px; }
-    .hud-value { font-family: 'Consolas', 'Segoe UI', monospace; fill: #38bdf8; font-size: 13px; font-weight: bold; }
-    .hud-box { fill: rgba(15, 23, 42, 0.88); stroke: #334155; stroke-width: 1.2; rx: 6; }
-    .arm-link { transition: transform 0.25s linear; }
-    .finger-move { transition: transform 0.25s ease; }
-    .right-col { display: flex; flex-direction: column; gap: 16px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gêmeo Digital 2D — Cobot UR3e e Garra SCHUNK EGH80</title>
+<style>
+  :root {
+    --bg: #0a0f1a; --surface: #111a2b; --surface-2: #0d1524; --line: #243349;
+    --text: #e6edf7; --muted: #8ea0b8; --accent: #38bdf8;
+    --ok: #22c55e; --err: #ef4444; --warn: #eab308;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; background: var(--bg); color: var(--text);
+         font: 14px/1.45 'Segoe UI', system-ui, Arial, sans-serif; }
+  h1 { font-size: 1.15rem; margin: 0 0 14px; font-weight: 600; }
+  h2 { font-size: .95rem; margin: 0 0 12px; font-weight: 600; color: var(--accent); }
+  .num { font-family: Consolas, 'Cascadia Mono', monospace; font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; padding: 12px 14px;
+             background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: .78rem; color: var(--muted); }
+  input, button { font: inherit; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--line);
+                  background: var(--surface-2); color: var(--text); }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { cursor: pointer; font-weight: 600; border: 0; background: #0284c7; }
+  button:hover:not(:disabled) { filter: brightness(1.12); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-green { background: #15803d; } .btn-blue { background: #2563eb; } .btn-amber { background: #b45309; }
+  .btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); font-weight: 500; padding: 4px 10px; }
+
+  .conn { margin-left: auto; display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+          border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--err); }
+  .conn[data-s="ok"] .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .conn[data-s="wait"] .dot { background: var(--warn); }
+
+  .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .stage { background: #080d17; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .stage svg { display: block; width: 100%; height: auto; }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 12px; }
+  .kpi { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+  .kpi small { display: block; color: var(--muted); font-size: .75rem; }
+  .kpi b { font-size: 1.05rem; color: var(--accent); font-weight: 600; }
+
+  .joints { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .joint { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  .joint small { display: block; color: var(--muted); font-size: .72rem; }
+
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: .8rem; }
+  .led-GREEN { background: #14532d; color: #86efac; } .led-RED { background: #7f1d1d; color: #fca5a5; }
+  .led-BLUE { background: #1e3a8a; color: #93c5fd; } .led-YELLOW { background: #713f12; color: #fde047; }
+  .led-NONE { background: #1e293b; color: var(--muted); }
+
+  .gripper-wrap { display: grid; grid-template-columns: 200px 1fr; gap: 14px; align-items: center; }
+  @media (max-width: 560px) { .gripper-wrap { grid-template-columns: 1fr; } }
+  .bar-bg { background: var(--surface-2); height: 10px; border-radius: 5px; overflow: hidden; border: 1px solid var(--line); margin: 4px 0 10px; }
+  .bar { height: 100%; width: 0; background: var(--accent); transition: width .25s ease; }
+  .bar.force { background: var(--ok); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .row input[type=number] { width: 84px; }
+
+  #eventsLog { max-height: 280px; overflow-y: auto; }
+  .card { border: 1px solid var(--line); border-left: 4px solid var(--ok); background: var(--surface-2);
+          border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: .86rem; }
+  .card.nok { border-left-color: var(--err); }
+  .card time { color: var(--muted); font-size: .75rem; }
+  .empty { color: var(--muted); padding: 10px 0; }
+  .head { display: flex; justify-content: space-between; align-items: center; }
+
+  .g-led { transition: fill .2s; }
+  .g-fl, .g-fr { transition: transform .25s ease; }
+  .g-piece { transition: opacity .25s ease; }
+  .arm { transition: transform .25s linear; }
+  @media (prefers-reduced-motion: reduce) { .arm, .g-fl, .g-fr, .g-piece, .bar { transition: none; } }
+</style>
 </head>
 <body>
-  <h2>🤖 Gêmeo Digital 2D SMART 4.0 — Braço UR3e & Garra SCHUNK EGH80</h2>
+<h1>Gêmeo digital 2D — braço UR3e e garra SCHUNK EGH80 (planta SMART 4.0)</h1>
 
-  <div class="toolbar">
-    <label for="apiUrl">URL da API:</label>
-    <input type="text" id="apiUrl" value="http://localhost:8080" style="width: 260px;" placeholder="https://seu-app.onrender.com">
-
-    <label for="token">Token JWT (ENGINEER):</label>
-    <input type="text" id="token" placeholder="Cole seu token JWT aqui" style="width: 260px;">
-
-    <button onclick="conectarStreams()">🔌 Conectar SSE</button>
-    <span>Status: <span id="statusSSE" class="status-disconnected">Desconectado</span></span>
+<div class="toolbar">
+  <div class="field"><label for="apiUrl">URL da API</label>
+    <input type="text" id="apiUrl" value="http://localhost:8080" style="width:250px" placeholder="https://seu-app.onrender.com"></div>
+  <div class="field"><label for="token">Token JWT (ENGINEER)</label>
+    <input type="password" id="token" style="width:250px" placeholder="Cole o token JWT" autocomplete="off"></div>
+  <button id="btnConnect" type="button">Conectar</button>
+  <div class="conn" id="conn" data-s="off" role="status" aria-live="polite">
+    <span class="dot"></span><span id="statusSSE">Desconectado</span>
   </div>
+</div>
 
-  <div class="grid">
-    <!-- Painel Principal: Gêmeo Digital Articulado 2D (SVG Cinemático) -->
-    <div class="panel">
-      <h3>🦾 Gêmeo Digital Articulado — UR3e + SCHUNK EGH80 (Tempo Real)</h3>
-      <div class="twin-stage">
-        <svg id="robotTwin" viewBox="0 0 700 500">
+<div class="grid">
+  <div class="col">
+    <section class="panel">
+      <h2>Braço robótico e garra em tempo real</h2>
+      <div class="stage">
+        <svg viewBox="0 0 600 440" role="img" aria-label="Gêmeo digital do braço UR3e com garra">
           <defs>
-            <pattern id="gridPattern" width="35" height="35" patternUnits="userSpaceOnUse">
-              <path d="M 35 0 L 0 0 0 35" fill="none" stroke="#162238" stroke-width="1"/>
-            </pattern>
+            <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+              <path d="M30 0H0V30" fill="none" stroke="#131e30" stroke-width="1"/></pattern>
             <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
-              <feGaussianBlur stdDeviation="3.5" result="blur"/>
-              <feMerge>
-                <feMergeNode in="blur"/>
-                <feMergeNode in="SourceGraphic"/>
-              </feMerge>
-            </filter>
+              <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
           </defs>
+          <rect width="600" height="440" fill="url(#grid)"/>
+          <!-- Bancada da planta -->
+          <rect x="30" y="400" width="540" height="22" rx="3" fill="#1b2638" stroke="#3a4b66" stroke-width="2"/>
+          <rect x="400" y="388" width="130" height="12" rx="2" fill="#26354d" stroke="#3a4b66" stroke-width="1.5"/>
+          <text x="465" y="416" text-anchor="middle" fill="#8ea0b8" font-size="11">Bancada SMART 4.0</text>
 
-          <!-- Fundo Blueprint -->
-          <rect width="700" height="500" fill="#0a101d"/>
-          <rect width="700" height="500" fill="url(#gridPattern)"/>
-
-          <!-- Linha do Chão / Bancada -->
-          <line x1="30" y1="440" x2="670" y2="440" stroke="#334155" stroke-width="2"/>
-
-          <!-- HUD Superior Esquerdo: Status & Fonte -->
-          <rect x="16" y="16" width="205" height="62" class="hud-box"/>
-          <circle id="svgStatusDot" cx="32" cy="36" r="5" fill="#f87171"/>
-          <text x="44" y="40" class="hud-label">Fonte: <tspan id="svgSource" class="hud-value">SIMULATED</tspan></text>
-          <text x="28" y="64" class="hud-label">Reg 1: <tspan id="svgReg1" class="hud-value">9</tspan> | Vel: <tspan id="svgSpeed" class="hud-value">0.15</tspan> m/s</text>
-
-          <!-- HUD Superior Direito: Juntas J1..J6 -->
-          <rect x="492" y="16" width="192" height="148" class="hud-box"/>
-          <text x="506" y="36" class="hud-value" style="fill:#94a3b8;">JUNTAS UR3e (DEG)</text>
-          <text x="506" y="58" class="hud-label">J1 Base:    <tspan id="svgJ0" class="hud-value">0.0°</tspan></text>
-          <text x="506" y="77" class="hud-label">J2 Ombro:   <tspan id="svgJ1" class="hud-value">-90.0°</tspan></text>
-          <text x="506" y="96" class="hud-label">J3 Cotov.:  <tspan id="svgJ2" class="hud-value">0.0°</tspan></text>
-          <text x="506" y="115" class="hud-label">J4 Punho 1: <tspan id="svgJ3" class="hud-value">-90.0°</tspan></text>
-          <text x="506" y="134" class="hud-label">J5 Punho 2: <tspan id="svgJ4" class="hud-value">0.0°</tspan></text>
-          <text x="506" y="153" class="hud-label">J6 Punho 3: <tspan id="svgJ5" class="hud-value">0.0°</tspan></text>
-
-          <!-- HUD Inferior Direito: TCP & Garra -->
-          <rect x="492" y="340" width="192" height="90" class="hud-box"/>
-          <text x="506" y="360" class="hud-value" style="fill:#94a3b8;">TCP (mm) & GARRA</text>
-          <text x="506" y="380" class="hud-label">X: <tspan id="svgTcpX" class="hud-value">-140.9</tspan>  Y: <tspan id="svgTcpY" class="hud-value">-81.2</tspan></text>
-          <text x="506" y="399" class="hud-label">Z: <tspan id="svgTcpZ" class="hud-value">550.0</tspan></text>
-          <text x="506" y="418" class="hud-label">EGH: <tspan id="svgGripperState" class="hud-value" style="fill:#4ade80;">HOLDING</tspan> (<tspan id="svgGripperMm" class="hud-value">18.5</tspan>mm)</text>
-
-          <!-- ================= CADEIA CINEMÁTICA DO UR3e ================= -->
-          <!-- Base Fixa em (270, 440) -->
-          <g id="robotBase" transform="translate(270, 440)">
-            <!-- Pedestal -->
-            <rect x="-58" y="-18" width="116" height="18" rx="3" fill="#334155" stroke="#64748b" stroke-width="2"/>
-            <rect x="-40" y="-42" width="80" height="24" rx="4" fill="#475569" stroke="#94a3b8" stroke-width="2"/>
-            <rect x="-24" y="-86" width="48" height="44" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-            <text x="0" y="-26" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="bold">J1 BASE</text>
-
-            <!-- JUNTA J2 (Ombro) no topo da base: (0, -86) -->
-            <g id="jointJ2" class="arm-link" transform="translate(0, -86) rotate(0)">
-              <!-- Braço 1 (Ombro -> Cotovelo: 135px para cima) -->
-              <rect x="-18" y="-145" width="36" height="155" rx="18" fill="#475569" stroke="#cbd5e1" stroke-width="2.5"/>
-              <line x1="0" y1="-12" x2="0" y2="-122" stroke="#1e293b" stroke-width="8" stroke-linecap="round"/>
-
-              <!-- Anel Visual J2 -->
-              <circle cx="0" cy="0" r="22" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
-              <circle cx="0" cy="0" r="9" fill="#38bdf8"/>
-
-              <!-- JUNTA J3 (Cotovelo) em (0, -135) -->
-              <g id="jointJ3" class="arm-link" transform="translate(0, -135) rotate(0)">
-                <!-- Braço 2 (Cotovelo -> Punho 1: 115px para cima) -->
-                <rect x="-15" y="-124" width="30" height="134" rx="15" fill="#475569" stroke="#cbd5e1" stroke-width="2.5"/>
-                <line x1="0" y1="-10" x2="0" y2="-104" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
-
-                <!-- Anel Visual J3 -->
-                <circle cx="0" cy="0" r="19" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
-                <circle cx="0" cy="0" r="7" fill="#38bdf8"/>
-
-                <!-- JUNTA J4 (Punho 1) em (0, -115) -->
-                <g id="jointJ4" class="arm-link" transform="translate(0, -115) rotate(0)">
-                  <!-- Elo do Punho até a Flange -->
-                  <rect x="-12" y="-56" width="24" height="60" rx="10" fill="#334155" stroke="#cbd5e1" stroke-width="2"/>
-
-                  <!-- Anel Visual J4 -->
-                  <circle cx="0" cy="0" r="15" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
-                  <circle cx="0" cy="0" r="5" fill="#38bdf8"/>
-
-                  <!-- GARRA SCHUNK EGH80 montada na flange (0, -56) -->
-                  <g id="gripperMount" transform="translate(0, -56)">
-                    <!-- Corpo SCHUNK EGH80 -->
-                    <rect x="-32" y="-32" width="64" height="32" rx="5" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
-                    <text x="0" y="-19" text-anchor="middle" fill="#cbd5e1" font-size="8" font-weight="bold">SCHUNK</text>
-
-                    <!-- Faixa de LED da Garra -->
-                    <rect id="svgLedBand" x="-27" y="-11" width="54" height="7" rx="3" fill="#22c55e" filter="url(#glow)"/>
-
-                    <!-- Peça entre os dedos -->
-                    <rect id="svgPiece" x="-11" y="-66" width="22" height="24" rx="2" fill="#f59e0b" stroke="#fde68a" stroke-width="1.5" style="transition: opacity 0.25s ease;"/>
-
-                    <!-- Dedo Esquerdo -->
-                    <g id="svgFingerLeft" class="finger-move" transform="translate(-8, 0)">
-                      <rect x="-12" y="-70" width="9" height="38" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
-                    </g>
-
-                    <!-- Dedo Direito -->
-                    <g id="svgFingerRight" class="finger-move" transform="translate(8, 0)">
-                      <rect x="3" y="-70" width="9" height="38" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
-                    </g>
-                  </g>
+          <!-- Base fixa -->
+          <g transform="translate(200,400)">
+            <rect x="-50" y="-14" width="100" height="14" rx="3" fill="#2a3a55" stroke="#5b708f" stroke-width="2"/>
+            <rect x="-26" y="-60" width="52" height="46" rx="5" fill="#344662" stroke="#7d93b3" stroke-width="2"/>
+            <!-- J2 ombro -->
+            <g id="jointJ2" class="arm" transform="translate(0,-60) rotate(0)">
+              <rect x="-15" y="-130" width="30" height="144" rx="15" fill="#3d506e" stroke="#c3d0e3" stroke-width="2"/>
+              <circle r="19" fill="#0d1524" stroke="#38bdf8" stroke-width="3"/><circle r="7" fill="#38bdf8"/>
+              <!-- J3 cotovelo -->
+              <g id="jointJ3" class="arm" transform="translate(0,-120) rotate(0)">
+                <rect x="-12" y="-115" width="24" height="129" rx="12" fill="#3d506e" stroke="#c3d0e3" stroke-width="2"/>
+                <circle r="16" fill="#0d1524" stroke="#38bdf8" stroke-width="3"/><circle r="6" fill="#38bdf8"/>
+                <!-- J4 punho -->
+                <g id="jointJ4" class="arm" transform="translate(0,-105) rotate(0)">
+                  <rect x="-10" y="-36" width="20" height="44" rx="8" fill="#2a3a55" stroke="#c3d0e3" stroke-width="2"/>
+                  <circle r="13" fill="#0d1524" stroke="#38bdf8" stroke-width="2.5"/><circle r="5" fill="#38bdf8"/>
+                  <g id="armGripper" transform="translate(0,-34) rotate(180) scale(.34) translate(-100,-20)"></g>
                 </g>
               </g>
             </g>
           </g>
         </svg>
       </div>
-    </div>
-
-    <!-- Coluna Direita: Controles da Garra + Rastreabilidade -->
-    <div class="right-col">
-      <div class="panel">
-        <h3>🎮 Controle — Garra SCHUNK EGH80</h3>
-        <p><strong>Estado:</strong> <span id="gState">HOLDING</span> | <strong>LED:</strong> <span id="gLed" class="led-badge led-GREEN">GREEN</span></p>
-        <p><strong>Último Comando:</strong> <span id="gCmd">EGH Grip</span> | <strong>Peça:</strong> <span id="gPiece">Sim</span></p>
-
-        <div>
-          <small>Abertura dos Dedos: <span id="gPosMm">18.5</span> mm (<span id="gOpenPct">23.1</span>%)</small>
-          <div class="bar-bg"><div id="barOpening" class="bar-fill" style="width: 23.1%;"></div></div>
-        </div>
-
-        <div>
-          <small>Força de Preensão: <span id="gForce">50</span>%</small>
-          <div class="bar-bg"><div id="barForce" class="bar-fill" style="width: 50%; background: #22c55e;"></div></div>
-        </div>
-
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-          <button class="btn-green" onclick="enviarComandoGarra('EGH Grip', null, 80)">EGH Grip (Fechar)</button>
-          <button class="btn-blue" onclick="enviarComandoGarra('EGH Release', 80, 20)">EGH Release (Abrir)</button>
-        </div>
-        <div style="display:flex; gap:8px; align-items:center;">
-          <input type="number" id="posMmInput" value="40" min="0" max="80" step="1" style="width:80px;">
-          <span>mm</span>
-          <button class="btn-amber" onclick="enviarPosicaoGarra()">EGH Position</button>
-        </div>
+      <div class="kpis">
+        <div class="kpi"><small>Fonte</small><b id="svgSource">SIMULATED</b></div>
+        <div class="kpi"><small>Registrador 1</small><b class="num" id="svgReg1">9</b></div>
+        <div class="kpi"><small>Velocidade (m/s)</small><b class="num" id="svgSpeed">0.15</b></div>
+        <div class="kpi"><small>TCP X (mm)</small><b class="num" id="svgTcpX">-140.9</b></div>
+        <div class="kpi"><small>TCP Y (mm)</small><b class="num" id="svgTcpY">-81.2</b></div>
+        <div class="kpi"><small>TCP Z (mm)</small><b class="num" id="svgTcpZ">550.0</b></div>
       </div>
-
-      <div class="panel">
-        <h3>📋 Rastreabilidade & Eventos em Tempo Real</h3>
-        <div id="eventsLog" style="max-height: 250px; overflow-y: auto;"></div>
-      </div>
-    </div>
+      <div class="joints" id="joints"></div>
+    </section>
   </div>
 
-  <script>
-    let evtEvents = null;
-    let evtTelemetry = null;
+  <div class="col">
+    <section class="panel">
+      <h2>Garra SCHUNK EGH80</h2>
+      <div class="gripper-wrap">
+        <div class="stage"><svg viewBox="0 0 200 170" id="gripperClose" role="img" aria-label="Detalhe da garra"></svg></div>
+        <div>
+          <p style="margin:0 0 8px">
+            <b>Estado:</b> <span id="gState">HOLDING</span>
+            &nbsp;<span id="gLed" class="badge led-GREEN">GREEN</span></p>
+          <p style="margin:0 0 8px"><b>Último comando:</b> <span id="gCmd">EGH Grip</span><br>
+            <b>Peça detectada:</b> <span id="gPiece">Sim</span></p>
+          <small class="muted">Abertura dos dedos: <span class="num" id="gPosMm">18.5</span> mm (<span class="num" id="gOpenPct">23.1</span>%)</small>
+          <div class="bar-bg"><div id="barOpening" class="bar" style="width:23.1%"></div></div>
+          <small class="muted">Força de preensão: <span class="num" id="gForce">50</span>%</small>
+          <div class="bar-bg"><div id="barForce" class="bar force" style="width:50%"></div></div>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn-green" data-cmd="EGH Grip" data-force="80">EGH Grip (fechar)</button>
+        <button type="button" class="btn-blue" data-cmd="EGH Release" data-pos="80" data-force="20">EGH Release (abrir)</button>
+      </div>
+      <div class="row">
+        <input type="number" id="posMmInput" value="40" min="0" max="80" step="1" aria-label="Posição em mm">
+        <span class="muted">mm</span>
+        <button type="button" class="btn-amber" id="btnPos">EGH Position</button>
+      </div>
+    </section>
 
-    function atualizarBraco2D(joints, tcpPose, gripper, meta) {
-      // 1. Atualiza ângulos das 6 juntas no HUD e aplica rotação cinemática em J2, J3 e J4
-      if (Array.isArray(joints) && joints.length === 6) {
-        joints.forEach((val, i) => {
-          const el = document.getElementById('svgJ' + i);
-          if (el) el.textContent = Number(val).toFixed(1) + '°';
-        });
+    <section class="panel">
+      <div class="head"><h2 style="margin:0">Rastreabilidade e eventos</h2>
+        <button type="button" class="btn-ghost" id="btnClear">Limpar</button></div>
+      <div id="eventsLog" style="margin-top:10px"><div class="empty" id="emptyLog">Nenhum evento recebido.</div></div>
+    </section>
+  </div>
+</div>
 
-        // No UR3e, J2 = -90° aponta para cima (vertical). Convertemos para o referencial do SVG (0° = cima).
-        const j2Svg = Number(joints[1]) + 90;
-        const j3Svg = Number(joints[2]);
-        const j4Svg = Number(joints[3]) + 90;
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const LED = { GREEN: '#22c55e', RED: '#ef4444', BLUE: '#38bdf8', YELLOW: '#eab308' };
+  const JOINT_NAMES = ['J1 Base', 'J2 Ombro', 'J3 Cotovelo', 'J4 Punho 1', 'J5 Punho 2', 'J6 Punho 3'];
+  const STALE_MS = 3000, MAX_CARDS = 100;
+  let evtTel = null, evtEvt = null, lastTel = 0, connected = false, pending = false;
 
-        document.getElementById('jointJ2').setAttribute('transform', `translate(0, -86) rotate(${j2Svg.toFixed(2)})`);
-        document.getElementById('jointJ3').setAttribute('transform', `translate(0, -135) rotate(${j3Svg.toFixed(2)})`);
-        document.getElementById('jointJ4').setAttribute('transform', `translate(0, -115) rotate(${j4Svg.toFixed(2)})`);
-      }
+  // Garra desenhada apontando para baixo; origem do flange em (100,20). Reutilizada no braço e no detalhe.
+  const GRIPPER = `
+    <rect x="62" y="76" width="76" height="8" fill="#1b2638" stroke="#5b708f" stroke-width="1.5"/>
+    <rect x="62" y="20" width="76" height="56" rx="6" fill="#0d1524" stroke="#7d93b3" stroke-width="2"/>
+    <text x="100" y="42" text-anchor="middle" fill="#c3d0e3" font-size="11" font-weight="700">SCHUNK</text>
+    <text x="100" y="55" text-anchor="middle" fill="#8ea0b8" font-size="9">EGH80</text>
+    <rect class="g-led" x="70" y="62" width="60" height="8" rx="4" fill="#22c55e" filter="url(#glow)"/>
+    <rect class="g-piece" x="89" y="108" width="22" height="26" rx="2" fill="#f59e0b" stroke="#fde68a" stroke-width="1.5"/>
+    <g class="g-fl"><rect x="0" y="84" width="14" height="66" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/></g>
+    <g class="g-fr"><rect x="0" y="84" width="14" height="66" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/></g>`;
+  $('armGripper').innerHTML = GRIPPER;
+  $('gripperClose').innerHTML = GRIPPER;
+  const grp = {
+    led: document.querySelectorAll('.g-led'), piece: document.querySelectorAll('.g-piece'),
+    fl: document.querySelectorAll('.g-fl'), fr: document.querySelectorAll('.g-fr')
+  };
 
-      // 2. Atualiza TCP no HUD
-      if (tcpPose) {
-        document.getElementById('svgTcpX').textContent = (tcpPose.x * 1000).toFixed(1);
-        document.getElementById('svgTcpY').textContent = (tcpPose.y * 1000).toFixed(1);
-        document.getElementById('svgTcpZ').textContent = (tcpPose.z * 1000).toFixed(1);
-      }
+  $('joints').innerHTML = JOINT_NAMES.map((n, i) =>
+    `<div class="joint"><small>${n}</small><b class="num" id="svgJ${i}">0.0°</b></div>`).join('');
 
-      // 3. Atualiza Garra SCHUNK EGH80 (LED, dedos e peça)
-      if (gripper) {
-        const ledColors = { GREEN: '#22c55e', RED: '#ef4444', BLUE: '#38bdf8', YELLOW: '#eab308' };
-        const cor = ledColors[gripper.led_color] || '#22c55e';
-        document.getElementById('svgLedBand').setAttribute('fill', cor);
+  const num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+  const fmt = (v, d = 1) => { const n = num(v); return n === null ? '—' : n.toFixed(d); };
+  const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
 
-        const posMm = Math.max(0, Math.min(80, Number(gripper.position_mm ?? 18.5)));
-        const offsetPx = (posMm / 80) * 20; // 0..20px por dedo
-        document.getElementById('svgFingerLeft').setAttribute('transform', `translate(${-offsetPx.toFixed(1)}, 0)`);
-        document.getElementById('svgFingerRight').setAttribute('transform', `translate(${offsetPx.toFixed(1)}, 0)`);
-
-        document.getElementById('svgPiece').style.opacity = gripper.piece_detected ? '1' : '0';
-        const stateEl = document.getElementById('svgGripperState');
-        stateEl.textContent = gripper.state;
-        stateEl.style.fill = cor;
-        document.getElementById('svgGripperMm').textContent = posMm.toFixed(1);
-      }
-
-      // 4. Metadados
-      if (meta) {
-        if (meta.source) document.getElementById('svgSource').textContent = meta.source;
-        if (meta.reg1 !== undefined) document.getElementById('svgReg1').textContent = meta.reg1;
-        if (meta.speed !== undefined) document.getElementById('svgSpeed').textContent = Number(meta.speed).toFixed(2);
-      }
-    }
-
-    function adicionarCardLog(html, ok = true) {
-      const log = document.getElementById('eventsLog');
-      const card = document.createElement('div');
-      card.className = `card ${ok ? 'card-ok' : 'card-nok'}`;
-      card.innerHTML = `${html}<br><small>${new Date().toLocaleTimeString()}</small>`;
-      log.prepend(card);
-    }
-
-    function atualizarPainelTelemetria(data) {
-      if (!data) return;
-
-      atualizarBraco2D(data.joints_position_deg, data.tcp_pose_m, data.gripper, {
-        source: data.telemetry_source,
-        reg1: data.register_1,
-        speed: data.tcp_speed_m_s
-      });
-
-      const g = data.gripper;
-      if (g) {
-        document.getElementById('gState').textContent = g.state;
-        const ledEl = document.getElementById('gLed');
-        ledEl.textContent = g.led_color;
-        ledEl.className = 'led-badge led-' + g.led_color;
-        document.getElementById('gCmd').textContent = g.last_command || 'EGH Grip';
-        document.getElementById('gPiece').textContent = g.piece_detected ? 'Sim' : 'Não';
-        document.getElementById('gPosMm').textContent = g.position_mm;
-        document.getElementById('gOpenPct').textContent = g.opening_percentage;
-        document.getElementById('gForce').textContent = g.force_percentage;
-        document.getElementById('barOpening').style.width = g.opening_percentage + '%';
-        document.getElementById('barForce').style.width = g.force_percentage + '%';
-      }
-    }
-
-    function conectarStreams() {
-      const baseUrl = document.getElementById('apiUrl').value.replace(/\/$/, '');
-      const token = document.getElementById('token').value.trim();
-      const statusEl = document.getElementById('statusSSE');
-      const dotEl = document.getElementById('svgStatusDot');
-
-      if (evtEvents) evtEvents.close();
-      if (evtTelemetry) evtTelemetry.close();
-
-      const qToken = token ? `?access_token=${encodeURIComponent(token)}` : '';
-      evtTelemetry = new EventSource(`${baseUrl}/api/v1/cobot/telemetry/stream${qToken}`);
-      evtEvents = new EventSource(`${baseUrl}/api/cobot/events/stream${qToken}`);
-
-      evtTelemetry.onopen = function() {
-        statusEl.textContent = "Conectado (SSE Ativo)";
-        statusEl.className = "status-connected";
-        dotEl.setAttribute('fill', '#4ade80');
-      };
-
-      evtTelemetry.addEventListener("telemetry", function(e) {
-        atualizarPainelTelemetria(JSON.parse(e.data));
-      });
-
-      evtEvents.addEventListener("inspection", function(e) {
-        const data = JSON.parse(e.data);
-        const isOk = data.resultado === 'INSPECTED_OK' || data.inspection_status === 'INSPECTED_OK';
-        adicionarCardLog(
-          `<strong>Peça:</strong> ${data.qrCode || data.piece_rfid_tag}<br>` +
-          `<strong>Status:</strong> ${data.resultado || data.inspection_status}<br>` +
-          `<strong>Garra:</strong> ${data.gripper_action || data.acao || 'N/A'}`,
-          isOk
-        );
-      });
-
-      evtEvents.addEventListener("gripper", function(e) {
-        const data = JSON.parse(e.data);
-        if (data.gripper) atualizarPainelTelemetria({ gripper: data.gripper, telemetry_source: 'DIGITAL_TWIN_CMD' });
-        adicionarCardLog(
-          `<strong>Comando Garra:</strong> ${data.command}<br>` +
-          `<strong>Estado:</strong> ${data.gripper.state} (${data.gripper.position_mm} mm | ${data.gripper.force_percentage}%)`,
-          true
-        );
-      });
-
-      evtTelemetry.onerror = function() {
-        statusEl.textContent = "Reconectando...";
-        statusEl.className = "status-disconnected";
-        dotEl.setAttribute('fill', '#f87171');
-      };
-    }
-
-    async function enviarComandoGarra(command, position_mm, force_percentage) {
-      const baseUrl = document.getElementById('apiUrl').value.replace(/\/$/, '');
-      const token = document.getElementById('token').value.trim();
-      const body = { command, force_percentage };
-      if (position_mm !== null) body.position_mm = position_mm;
-
-      try {
-        const resp = await fetch(`${baseUrl}/api/v1/cobot/gripper/command`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': token.startsWith('Bearer ') ? token : `Bearer ${token}`
-          },
-          body: JSON.stringify(body)
-        });
-        const json = await resp.json();
-        if (!resp.ok) {
-          adicionarCardLog(`<strong>Erro ${resp.status}:</strong> ${json.detail || 'Verifique o Token JWT (ENGINEER)'}`, false);
-          return;
-        }
-        if (json.gripper) atualizarPainelTelemetria(json);
-      } catch (err) {
-        adicionarCardLog(`<strong>Falha de conexão:</strong> ${err.message}`, false);
-      }
-    }
-
-    function enviarPosicaoGarra() {
-      const mm = parseFloat(document.getElementById('posMmInput').value || '40');
-      enviarComandoGarra('EGH Position', mm, 60);
-    }
-
-    // Pose inicial antes de conectar
-    atualizarBraco2D(
-      [0.0, -75.0, 45.0, -60.0, 0.0, 0.0],
-      { x: -0.1409, y: -0.0812, z: 0.550 },
-      { state: 'HOLDING', position_mm: 18.5, force_percentage: 50, led_color: 'GREEN', piece_detected: true },
-      { source: 'SIMULATED', reg1: 9, speed: 0.15 }
-    );
-    window.addEventListener('DOMContentLoaded', () => {
-  if (window.location.protocol.startsWith('http')) {
-    document.getElementById('apiUrl').value = window.location.origin;
-    conectarStreams();
+  function setStatus(kind, text) {
+    $('conn').dataset.s = kind;
+    setText('statusSSE', text);
   }
-});
-  </script>
+
+  // Cinemática planar: ângulos relativos J2, J3, J4 (convenção UR: J2 = -90° aponta para cima)
+  function renderArm(joints) {
+    if (!Array.isArray(joints) || joints.length !== 6) return;
+    joints.forEach((v, i) => setText('svgJ' + i, fmt(v) + '°'));
+    const [, j2, j3, j4] = joints.map(Number);
+    if ([j2, j3, j4].some(isNaN)) return;
+    $('jointJ2').setAttribute('transform', `translate(0,-60) rotate(${(j2 + 90).toFixed(2)})`);
+    $('jointJ3').setAttribute('transform', `translate(0,-120) rotate(${j3.toFixed(2)})`);
+    $('jointJ4').setAttribute('transform', `translate(0,-105) rotate(${j4.toFixed(2)})`);
+  }
+
+  function renderGripper(g) {
+    if (!g) return;
+    const color = LED[g.led_color] || '#475569';
+    grp.led.forEach(e => e.setAttribute('fill', color));
+    const mm = Math.max(0, Math.min(80, num(g.position_mm) ?? 0));
+    const gap = 4 + (mm / 80) * 56; // meia-abertura em px
+    grp.fl.forEach(e => e.setAttribute('transform', `translate(${(100 - gap - 14).toFixed(1)},0)`));
+    grp.fr.forEach(e => e.setAttribute('transform', `translate(${(100 + gap).toFixed(1)},0)`));
+    grp.piece.forEach(e => e.style.opacity = g.piece_detected ? '1' : '0');
+
+    setText('gState', g.state ?? '—');
+    const led = $('gLed');
+    led.textContent = g.led_color || 'N/D';
+    led.className = 'badge led-' + (LED[g.led_color] ? g.led_color : 'NONE');
+    setText('gCmd', g.last_command || '—');
+    setText('gPiece', g.piece_detected ? 'Sim' : 'Não');
+    setText('gPosMm', fmt(g.position_mm));
+    setText('gOpenPct', fmt(g.opening_percentage));
+    setText('gForce', fmt(g.force_percentage, 0));
+    const pct = v => Math.max(0, Math.min(100, num(v) ?? 0)) + '%';
+    $('barOpening').style.width = pct(g.opening_percentage);
+    $('barForce').style.width = pct(g.force_percentage);
+  }
+
+  function render(data) {
+    if (!data) return;
+    renderArm(data.joints_position_deg);
+    const t = data.tcp_pose_m;
+    if (t) {
+      setText('svgTcpX', fmt(num(t.x) * 1000));
+      setText('svgTcpY', fmt(num(t.y) * 1000));
+      setText('svgTcpZ', fmt(num(t.z) * 1000));
+    }
+    renderGripper(data.gripper);
+    if (data.telemetry_source) setText('svgSource', data.telemetry_source);
+    if (data.register_1 !== undefined) setText('svgReg1', data.register_1);
+    if (data.tcp_speed_m_s !== undefined) setText('svgSpeed', fmt(data.tcp_speed_m_s, 2));
+  }
+
+  // Log: textContent evita XSS com dados vindos do servidor
+  function addCard(lines, ok = true) {
+    const empty = $('emptyLog'); if (empty) empty.remove();
+    const log = $('eventsLog');
+    const card = document.createElement('div');
+    card.className = 'card' + (ok ? '' : ' nok');
+    lines.forEach(([label, value]) => {
+      const p = document.createElement('div');
+      const b = document.createElement('strong'); b.textContent = label + ': ';
+      p.append(b, document.createTextNode(String(value ?? 'N/A')));
+      card.append(p);
+    });
+    const tm = document.createElement('time'); tm.textContent = new Date().toLocaleTimeString('pt-BR');
+    card.append(tm);
+    log.prepend(card);
+    while (log.children.length > MAX_CARDS) log.lastChild.remove();
+  }
+
+  const parse = e => { try { return JSON.parse(e.data); } catch { return null; } };
+
+  function connect() {
+    const base = $('apiUrl').value.trim().replace(/\/$/, '');
+    const token = $('token').value.trim();
+    disconnect();
+    setStatus('wait', 'Conectando...');
+    // EventSource não envia headers: o token vai na query string (evite logs de proxy expondo o JWT)
+    const q = token ? `?access_token=${encodeURIComponent(token)}` : '';
+    evtTel = new EventSource(`${base}/api/v1/cobot/telemetry/stream${q}`);
+    evtEvt = new EventSource(`${base}/api/cobot/events/stream${q}`);
+
+    evtTel.onopen = () => { connected = true; lastTel = Date.now(); setStatus('ok', 'Conectado (SSE ativo)'); };
+    evtTel.onerror = () => { connected = false; setStatus('wait', 'Reconectando...'); };
+    evtTel.addEventListener('telemetry', e => {
+      const d = parse(e); if (!d) return;
+      lastTel = Date.now();
+      if (!connected) { connected = true; setStatus('ok', 'Conectado (SSE ativo)'); }
+      render(d);
+    });
+
+    evtEvt.onerror = () => addCard([['Stream de eventos', 'conexão interrompida, tentando reconectar']], false);
+    evtEvt.addEventListener('inspection', e => {
+      const d = parse(e); if (!d) return;
+      const status = d.resultado || d.inspection_status;
+      addCard([
+        ['Peça', d.qrCode || d.piece_rfid_tag],
+        ['Status', status],
+        ['Garra', d.gripper_action || d.acao]
+      ], status === 'INSPECTED_OK');
+    });
+    evtEvt.addEventListener('gripper', e => {
+      const d = parse(e); if (!d) return;
+      const g = d.gripper;
+      if (g) render({ gripper: g, telemetry_source: 'DIGITAL_TWIN_CMD' });
+      addCard([
+        ['Comando da garra', d.command],
+        ['Estado', g ? `${g.state} (${g.position_mm} mm | ${g.force_percentage}%)` : 'N/A']
+      ]);
+    });
+  }
+
+  function disconnect() {
+    if (evtTel) evtTel.close();
+    if (evtEvt) evtEvt.close();
+    evtTel = evtEvt = null; connected = false;
+  }
+
+  async function sendCommand(command, position_mm, force_percentage) {
+    if (pending) return;
+    const base = $('apiUrl').value.trim().replace(/\/$/, '');
+    const token = $('token').value.trim();
+    if (!token) { addCard([['Erro', 'Informe o token JWT (ENGINEER).']], false); return; }
+    const body = { command, force_percentage };
+    if (position_mm !== null && position_mm !== undefined) body.position_mm = position_mm;
+
+    pending = true; setButtons(true);
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const resp = await fetch(`${base}/api/v1/cobot/gripper/command`, {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'Content-Type': 'application/json',
+                   'Authorization': token.startsWith('Bearer ') ? token : `Bearer ${token}` },
+        body: JSON.stringify(body)
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        addCard([[`Erro ${resp.status}`, json.detail || 'Verifique o token JWT (ENGINEER)']], false);
+        return;
+      }
+      if (json.gripper) render(json);
+    } catch (err) {
+      addCard([['Falha de conexão', err.name === 'AbortError' ? 'tempo esgotado (8 s)' : err.message]], false);
+    } finally {
+      clearTimeout(timer); pending = false; setButtons(false);
+    }
+  }
+
+  function setButtons(disabled) {
+    document.querySelectorAll('[data-cmd], #btnPos').forEach(b => b.disabled = disabled);
+  }
+
+  function sendPosition() {
+    const input = $('posMmInput');
+    const mm = parseFloat(input.value);
+    if (!Number.isFinite(mm) || mm < 0 || mm > 80) {
+      addCard([['Posição inválida', 'use um valor entre 0 e 80 mm']], false);
+      return;
+    }
+    sendCommand('EGH Position', mm, 60);
+  }
+
+  document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () =>
+    sendCommand(b.dataset.cmd, b.dataset.pos !== undefined ? Number(b.dataset.pos) : null, Number(b.dataset.force))));
+  $('btnPos').addEventListener('click', sendPosition);
+  $('btnConnect').addEventListener('click', connect);
+  $('btnClear').addEventListener('click', () => {
+    $('eventsLog').innerHTML = '<div class="empty" id="emptyLog">Nenhum evento recebido.</div>';
+  });
+  window.addEventListener('pagehide', disconnect);
+
+  // Watchdog: sinaliza telemetria parada mesmo com o SSE aberto
+  setInterval(() => {
+    if (connected && Date.now() - lastTel > STALE_MS) setStatus('wait', 'Sem telemetria');
+    else if (connected && $('statusSSE').textContent === 'Sem telemetria') setStatus('ok', 'Conectado (SSE ativo)');
+  }, 1000);
+
+  // Pose inicial antes de conectar
+  render({
+    joints_position_deg: [0, -75, 45, -60, 0, 0],
+    tcp_pose_m: { x: -0.1409, y: -0.0812, z: 0.550 },
+    gripper: { state: 'HOLDING', position_mm: 18.5, opening_percentage: 23.1, force_percentage: 50,
+               led_color: 'GREEN', piece_detected: true, last_command: 'EGH Grip' },
+    telemetry_source: 'SIMULATED', register_1: 9, tcp_speed_m_s: 0.15
+  });
+
+  if (location.protocol.startsWith('http')) {
+    $('apiUrl').value = location.origin;
+    connect();
+  }
+})();
+</script>
 </body>
 </html>
