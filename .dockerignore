@@ -1,6 +1,5 @@
 .git
 .env
-docs
 infra
 edge
 tests
