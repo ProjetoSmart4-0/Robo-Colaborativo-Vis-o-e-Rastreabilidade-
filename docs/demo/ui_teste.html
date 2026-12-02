@@ -386,6 +386,12 @@
       { state: 'HOLDING', position_mm: 18.5, force_percentage: 50, led_color: 'GREEN', piece_detected: true },
       { source: 'SIMULATED', reg1: 9, speed: 0.15 }
     );
+    window.addEventListener('DOMContentLoaded', () => {
+  if (window.location.protocol.startsWith('http')) {
+    document.getElementById('apiUrl').value = window.location.origin;
+    conectarStreams();
+  }
+});
   </script>
 </body>
 </html>
