@@ -262,11 +262,13 @@ function renderPendant() {
   $('rJ4').setAttribute('transform', `translate(0,-42) rotate(${S.j[3].toFixed(1)})`);
   pubSim();
 }
+function canMove() { return !P.emergency && P.state === 'running'; }
+const BLOQ = [['Robô parado', 'use RESET e START no painel SMART 4.0']];
 // Jog: segurar o botão move; só funciona com o robô fora de falha/emergência
 let jogTimer = null;
 function startJog(el) {
   const d = +el.dataset.d, step = () => {
-    if (P.emergency) return;
+    if (!canMove()) return;
     if (el.dataset.j !== undefined) S.j[+el.dataset.j] += d * 0.4;
     else S.t[+el.dataset.t] += d * (+el.dataset.t < 3 ? 0.5 : 0.004);
     renderPendant();
@@ -274,7 +276,7 @@ function startJog(el) {
   step(); jogTimer = setInterval(step, 50);
 }
 document.querySelectorAll('.jb[data-d]').forEach(b => {
-  b.addEventListener('pointerdown', e => { e.preventDefault(); startJog(b); });
+  b.addEventListener('pointerdown', e => { e.preventDefault(); if (!canMove()) card(BLOQ); startJog(b); });
 });
 ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { clearInterval(jogTimer); jogTimer = null; }));
 $('sim').onclick = () => $('sim').classList.toggle('on');
@@ -288,6 +290,7 @@ function renderPanel() {
   $('hRob').textContent = P.emergency ? 'EMERGÊNCIA' : st === 'running' ? 'EM EXECUÇÃO' : st === 'stopped' ? 'PARADO' : 'FALHA';
   $('hMod').textContent = P.setup ? 'SETUP' : 'AUTO';
   $('hSeg').textContent = P.emergency ? 'ACIONADA' : 'OK';
+  const h = document.querySelector('#view0 .hint'); if (h) h.textContent = canMove() ? 'Segure as setas para mover' : 'Robô parado: use RESET e START no painel';
   $('lOk').classList.toggle('off', P.emergency); $('lOk').classList.toggle('glow', !P.emergency);
   $('lAc').classList.toggle('off', !P.emergency); $('lAc').classList.toggle('glow', P.emergency);
   $('pEm').classList.toggle('p', P.emergency);
@@ -391,6 +394,7 @@ function renderGripper(g) {
 }
 let gTmr = null;
 function localCmd(c, mm, force) {
+  if (!canMove()) { card(BLOQ); return; }
   let t, st, led, piece = false;
   if (c === 'EGH Grip') { t = mm ?? 18.5; st = 'HOLDING'; led = 'GREEN'; piece = true; }
   else if (c === 'EGH Release') { t = mm ?? 80; st = 'OPEN'; led = 'BLUE'; }
@@ -398,6 +402,7 @@ function localCmd(c, mm, force) {
   Object.assign(G, { target: t, force_percentage: force, state: 'MOVING', led_color: 'YELLOW', piece_detected: false });
   clearInterval(gTmr);
   gTmr = setInterval(() => {
+    if (!canMove()) return; // STOP ou emergência congelam a garra; START retoma
     const d = G.target - G.position_mm;
     if (Math.abs(d) <= 1.5) { G.position_mm = G.target; clearInterval(gTmr); Object.assign(G, { state: st, led_color: led, piece_detected: piece }); }
     else G.position_mm += Math.sign(d) * 1.5;
