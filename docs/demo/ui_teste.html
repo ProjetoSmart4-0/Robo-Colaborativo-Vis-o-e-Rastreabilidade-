@@ -311,7 +311,7 @@ setInterval(() => { $('clk').textContent = new Date().toLocaleTimeString('pt-BR'
 
 // ---------- Telemetria (formato do gêmeo anterior) ----------
 function applyTelemetry(d) {
-  if (!d || simOn()) return; // em Simulação os valores locais mandam
+  if (!d || simOn() || !canMove()) return; // Simulação manda nos valores locais; STOP/emergência congelam a tela
   if (Array.isArray(d.joints_position_deg) && d.joints_position_deg.length === 6) S.j = d.joints_position_deg.map(Number);
   const t = d.tcp_pose_m;
   if (t) { S.t[0] = t.x * 1000; S.t[1] = t.y * 1000; S.t[2] = t.z * 1000;
@@ -387,7 +387,7 @@ function drawGripper() {
 }
 // Resposta/telemetria da API (formato GripperTelemetryModel do cobot-service); ignorada em Simulação
 function renderGripper(g) {
-  if (!g || simOn()) return;
+  if (!g || simOn() || !canMove()) return; // parado: mantém a última posição
   clearInterval(gTmr);
   Object.assign(G, { position_mm: +g.position_mm || 0, led_color: g.led_color, piece_detected: !!g.piece_detected, force_percentage: g.force_percentage, state: g.state });
   drawGripper();
@@ -411,6 +411,7 @@ function localCmd(c, mm, force) {
 }
 let pending = false;
 async function cmd(command, pos, force) {
+  if (!canMove()) { card(BLOQ); return; }
   if (simOn()) { localCmd(command, pos, force); return; }
   if (pending) return; const tk = $('tok').value.trim(), base = $('api').value.trim().replace(/\/$/, '');
   if (!tk) { card([['Erro', 'Informe o token JWT (ENGINEER) ou ligue a Simulação.']]); return; }
