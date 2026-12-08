@@ -2,416 +2,441 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gêmeo Digital 2D — Cobot UR3e e Garra SCHUNK EGH80</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gêmeo Digital Planta SMART 4.0</title>
 <style>
-  :root {
-    --bg: #0a0f1a; --surface: #111a2b; --surface-2: #0d1524; --line: #243349;
-    --text: #e6edf7; --muted: #8ea0b8; --accent: #38bdf8;
-    --ok: #22c55e; --err: #ef4444; --warn: #eab308;
-    color-scheme: dark;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 20px; background: var(--bg); color: var(--text);
-         font: 14px/1.45 'Segoe UI', system-ui, Arial, sans-serif; }
-  h1 { font-size: 1.15rem; margin: 0 0 14px; font-weight: 600; }
-  h2 { font-size: .95rem; margin: 0 0 12px; font-weight: 600; color: var(--accent); }
-  .num { font-family: Consolas, 'Cascadia Mono', monospace; font-variant-numeric: tabular-nums; }
-  .muted { color: var(--muted); }
+:root{--bg:#10151d;--ink:#e6edf7;--mut:#8ea0b8;--ln:#2a3a52;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;padding:14px;background:var(--bg);color:var(--ink);font:14px 'Segoe UI',system-ui,sans-serif}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:920px;margin:0 auto 12px}
+.top button,.cfg button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--ln);background:#1a2638;color:var(--ink);cursor:pointer}
+.top button.on{background:#0284c7;border-color:#0284c7}
+.dot{width:10px;height:10px;border-radius:50%;background:#ef4444;display:inline-block;margin-right:6px}
+.dot.ok{background:#22c55e}.dot.w{background:#eab308}
+.cfg{max-width:920px;margin:0 auto 12px;border:1px solid var(--ln);border-radius:8px;padding:8px 12px;background:#141c29}
+.cfg .r{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cfg input{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--ln);background:#0d1524;color:var(--ink);width:230px}
+.view{display:none;max-width:920px;margin:0 auto}.view.on{display:block}
+.num{font-variant-numeric:tabular-nums}
 
-  .toolbar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; padding: 12px 14px;
-             background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; }
-  .field { display: flex; flex-direction: column; gap: 4px; }
-  .field label { font-size: .78rem; color: var(--muted); }
-  input, button { font: inherit; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--line);
-                  background: var(--surface-2); color: var(--text); }
-  input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  button { cursor: pointer; font-weight: 600; border: 0; background: #0284c7; }
-  button:hover:not(:disabled) { filter: brightness(1.12); }
-  button:disabled { opacity: .5; cursor: not-allowed; }
-  .btn-green { background: #15803d; } .btn-blue { background: #2563eb; } .btn-amber { background: #b45309; }
-  .btn-ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); font-weight: 500; padding: 4px 10px; }
+/* ===== Pendant UR ===== */
+.pend{background:#a9bccb;border-radius:36px 36px 26px 26px;padding:14px 22px 26px;color:#1b2a3a}
+.pend .hd{display:flex;align-items:center;gap:26px;height:104px;padding-left:80px}
+.estop{width:104px;height:104px;border-radius:50%;background:#e8a317;display:grid;place-items:center}
+.estop i{width:78px;height:78px;border-radius:50%;background:#c9302c;border:3px solid #8f1d1a;display:grid;place-items:center;color:#fff;font:700 11px Arial;font-style:normal}
+.pwr{width:44px;height:44px;border-radius:50%;background:#222;border:3px solid #9aa;display:grid;place-items:center;color:#2ee66b;font-size:22px}
+.ur{font:italic 800 24px Arial;letter-spacing:.5px}
+.scr{background:#fff;border:3px solid #111;aspect-ratio:4/3;display:grid;grid-template-rows:38px 1fr 32px;font:12px Arial;color:#222;overflow:hidden}
+.tabs{background:#1b2d45;color:#fff;display:flex;align-items:stretch;font-size:9px}
+.tabs div{width:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.tabs div b{font-size:15px;line-height:15px}.tabs .sel{background:#2aa7dc}
+.tabs .pr{flex:1;padding:4px 10px;font-size:10px;line-height:13px}
+.tabs .ic{width:44px}
+.body{display:grid;grid-template-columns:23% 1fr 33%;background:#fff;min-height:0}
+.pn{background:#dde6ee;margin:3px;display:flex;flex-direction:column;min-height:0}
+.pn h4{margin:0;padding:3px 5px;background:#c3ced9;font-size:11px;font-weight:600}
+.jog{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;padding:6px;flex:1}
+.jb{background:#5cc8ee;border:0;color:#fff;cursor:pointer;font-size:20px;border-radius:5px;padding:0;touch-action:none;user-select:none}
+.jb:active{background:#2a9ccb}
+.mid{display:flex;flex-direction:column;padding:3px;min-height:0}
+.mid h4{margin:0 0 3px;padding:3px 5px;background:#c3ced9;font-size:11px;font-weight:600}
+.feat{display:flex;gap:10px;padding:2px 6px;font-size:10px;color:#556}
+.feat div{flex:1}.feat span{display:block;background:#eef2f5;border:1px solid #c5ced6;padding:2px 4px;color:#111;margin-top:2px}
+.viz{flex:1;position:relative;background:#fff;min-height:0}
+.viz svg{width:100%;height:100%}
+.zoom{position:absolute;right:22px;top:6px;bottom:6px;width:1px;background:#999}
+.zoom b{position:absolute;left:-10px;width:20px;height:20px;border:1px solid #4aa;background:#fff;text-align:center;line-height:18px;color:#2aa7dc;font-size:15px}
+.mb{display:flex;gap:6px;padding:4px}
+.mb div{flex:1;border:1px solid #b9c7d3;background:#e8eef3;padding:6px 3px;text-align:center;font-size:10px}
+.tp{display:grid;grid-template-columns:auto 1fr auto 1fr auto;gap:4px 5px;align-items:center;padding:6px 6px 4px;font-size:11px}
+.tp em{font-style:normal;color:#444}.tp .f{background:#fff;border:1px solid #bbb;text-align:right;padding:2px 4px;min-width:62px}
+.tp small{font-size:9px;color:#555}
+.js{display:flex;flex-direction:column;gap:6px;padding:6px 4px;flex:1}
+.j{display:grid;grid-template-columns:20px 1fr 20px;align-items:center;gap:2px;font-size:10px}
+.j .jb{height:18px;font-size:12px;border-radius:3px}
+.jv{position:relative;background:#fff;border:1px solid #bbb;height:20px}
+.jv span{position:absolute;left:4px;top:3px;color:#555;font-size:10px}.jv b{position:absolute;right:16px;top:2px;font-weight:400;font-size:12px}
+.jv u{position:absolute;bottom:0;left:0;right:0;height:3px;background:#ccd;text-decoration:none}
+.jv u i{position:absolute;top:-3px;width:5px;height:8px;background:#333}
+.foot{background:#e9eef2;display:flex;align-items:center;gap:12px;padding:0 10px;border-top:1px solid #bbb;font-size:10px}
+.fl{display:flex;align-items:center;gap:6px;width:86px}
+.fl i{width:18px;height:18px;border-radius:50%;border:2px solid #fff;background:#d32;box-shadow:0 0 0 1px #d32;display:inline-block}
+.fl i.ok{background:#2c3;box-shadow:0 0 0 1px #2c3}.fl i.st{background:#eb3;box-shadow:0 0 0 1px #eb3}
+.spd{flex:1;text-align:center}.spd div{height:5px;background:#2aa7dc;border-radius:3px;position:relative;width:100%}
+.pl{display:flex;gap:6px}.pl i{width:20px;height:20px;border-radius:50%;background:#555;display:inline-block}
+.sim{display:flex;align-items:center;gap:5px;cursor:pointer}
+.sim i{width:40px;height:16px;border-radius:8px;background:#9ab;position:relative;display:inline-block}
+.sim i:after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left .15s}
+.sim.on i{background:#2aa7dc}.sim.on i:after{left:26px}
 
-  .conn { margin-left: auto; display: flex; align-items: center; gap: 8px; padding: 8px 12px;
-          border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--err); }
-  .conn[data-s="ok"] .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-  .conn[data-s="wait"] .dot { background: var(--warn); }
+/* ===== Painel SMART 4.0 ===== */
+.pan{background:#3a3d42;border-radius:10px;padding:18px}
+.plate{background:#e6e8ea;border:3px solid #9da3a8;border-radius:4px;display:grid;grid-template-columns:44% 1fr;gap:14px;padding:14px}
+.hmi{background:#c9cdd1;border:3px solid #8b9196;border-radius:4px;padding:10px;position:relative}
+.hs{background:#0b1d17;color:#cfe;aspect-ratio:4/3;border:3px solid #333;padding:8px;font:12px Arial;position:relative;overflow:hidden;background-image:radial-gradient(circle at 80% 60%,#0f5b3a 0,transparent 55%)}
+.hs .tb{display:flex;justify-content:space-between;align-items:center;background:#e4e8ea;color:#223;margin:-8px -8px 8px;padding:5px 8px;font-size:11px}
+.hs .tb b{border:2px solid #222;border-radius:10px;padding:0 8px;font-size:11px}
+.hs h5{margin:0 0 6px;font-size:13px;color:#fff;border-bottom:1px solid #fff4;padding-bottom:3px}
+.hs .it{background:#17314f;border:1px solid #6a8;padding:4px 8px;margin-bottom:3px;font-size:12px;color:#fff;cursor:pointer}
+.hs .it.s{background:#1f4d86}
+.hk{display:flex;gap:8px;margin-top:8px;justify-content:flex-end}.hk i{width:46px;height:28px;background:#dfe2e4;border:1px solid #888;border-radius:3px;display:grid;place-items:center;font:9px Arial;font-style:normal;color:#444}
+.hmi .lab{position:absolute;top:2px;right:6px;font:700 11px Arial;color:#555}
+.ctrl{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:6px 8px;align-content:start;font:700 10px Arial;color:#2a3c52;text-align:center}
+.ctrl .lg{grid-column:1/3;text-align:left;font:800 22px Arial;color:#2b4a63;padding:12px 0 6px}
+.ctrl .qr{grid-column:1/2;grid-row:1;width:64px;height:64px;background:#fff;border:2px solid #ccc;display:grid;place-items:center;font-size:9px}
+.cell{display:flex;flex-direction:column;align-items:center;gap:4px}
+.b{width:62px;height:62px;border-radius:50%;border:6px solid #b9bec3;background:#c0c4c8;cursor:pointer;box-shadow:inset 0 0 0 3px #888;position:relative;outline-offset:3px}
+.b.g{background:#3aa860}.b.r{background:#c0392b}.b.bl{background:#1d3fd0}
+.b.led{cursor:default}
+.b.glow.g{background:#2ef0a4;box-shadow:0 0 14px #2ef0a4,inset 0 0 0 3px #fff8}.b.glow.r{background:#ff2a14;box-shadow:0 0 14px #f33,inset 0 0 0 3px #fff6}
+.b.glow.bl{background:#2c5bff;box-shadow:0 0 14px #35f}
+.b.off.g,.b.off.r{filter:brightness(.55) saturate(.6);box-shadow:none}
+.knob{background:#222;border-radius:50%}.knob:after{content:"";position:absolute;left:50%;top:8px;width:6px;height:22px;margin-left:-3px;background:#eee;border-radius:2px;transform-origin:50% 23px;transform:rotate(var(--a,-45deg))}
+.em{grid-column:4;grid-row:2/4;align-self:center;width:112px;height:112px;border-radius:50%;background:#f0c514;display:grid;place-items:center;cursor:pointer;border:0;padding:0}
+.em i{width:88px;height:88px;border-radius:50%;background:#d3262b;border:4px solid #a91b1f;box-shadow:0 5px 0 #8a1519;display:grid;place-items:center;color:#fff;font:900 11px Arial;font-style:normal;transition:.15s}
+.em.p i{box-shadow:0 1px 0 #8a1519;transform:translateY(4px)}
+.stat{margin-top:12px;font:13px Arial;color:#eee;text-align:center}
 
-  .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
-  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
-  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
-  .stage { background: #080d17; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-  .stage svg { display: block; width: 100%; height: auto; }
+/* ===== Garra e eventos ===== */
+.gp{background:#141c29;border:1px solid var(--ln);border-radius:10px;padding:16px;display:grid;gap:12px}
+.gp .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gp button{font:inherit;padding:8px 12px;border:0;border-radius:6px;color:#fff;cursor:pointer;background:#15803d}.gp button.b2{background:#2563eb}.gp button.b3{background:#b45309}
+.gp input[type=number]{width:80px;font:inherit;padding:6px;border-radius:6px;border:1px solid var(--ln);background:#0d1524;color:var(--ink)}
+#log{max-height:300px;overflow:auto}.card{border:1px solid var(--ln);border-left:4px solid #22c55e;border-radius:6px;padding:6px 9px;margin-bottom:6px;font-size:13px;background:#0d1524}.card.n{border-left-color:#ef4444}
+.gi{position:absolute;left:4px;bottom:4px;width:104px;background:#eef3f7;border:1px solid #b9c7d3;padding:3px;font-size:9px;text-align:center}.gi svg{width:100%;height:62px;background:#fff;display:block}.gb{display:flex;gap:2px;margin-top:2px}.gb button{flex:1;font:9px Arial;padding:2px;border:1px solid #9ab;background:#dfe8ee;color:#223;cursor:pointer}.gb input{width:0;flex:1;font:9px Arial;padding:1px;background:#fff;color:#111;border:1px solid #9ab}
+@media(max-width:700px){.plate{grid-template-columns:1fr}.pend .hd{padding-left:0}}
 
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 12px; }
-  .kpi { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
-  .kpi small { display: block; color: var(--muted); font-size: .75rem; }
-  .kpi b { font-size: 1.05rem; color: var(--accent); font-weight: 600; }
-
-  .joints { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
-  .joint { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
-  .joint small { display: block; color: var(--muted); font-size: .72rem; }
-
-  .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: .8rem; }
-  .led-GREEN { background: #14532d; color: #86efac; } .led-RED { background: #7f1d1d; color: #fca5a5; }
-  .led-BLUE { background: #1e3a8a; color: #93c5fd; } .led-YELLOW { background: #713f12; color: #fde047; }
-  .led-NONE { background: #1e293b; color: var(--muted); }
-
-  .gripper-wrap { display: grid; grid-template-columns: 200px 1fr; gap: 14px; align-items: center; }
-  @media (max-width: 560px) { .gripper-wrap { grid-template-columns: 1fr; } }
-  .bar-bg { background: var(--surface-2); height: 10px; border-radius: 5px; overflow: hidden; border: 1px solid var(--line); margin: 4px 0 10px; }
-  .bar { height: 100%; width: 0; background: var(--accent); transition: width .25s ease; }
-  .bar.force { background: var(--ok); }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-  .row input[type=number] { width: 84px; }
-
-  #eventsLog { max-height: 280px; overflow-y: auto; }
-  .card { border: 1px solid var(--line); border-left: 4px solid var(--ok); background: var(--surface-2);
-          border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: .86rem; }
-  .card.nok { border-left-color: var(--err); }
-  .card time { color: var(--muted); font-size: .75rem; }
-  .empty { color: var(--muted); padding: 10px 0; }
-  .head { display: flex; justify-content: space-between; align-items: center; }
-
-  .g-led { transition: fill .2s; }
-  .g-fl, .g-fr { transition: transform .25s ease; }
-  .g-piece { transition: opacity .25s ease; }
-  .arm { transition: transform .25s linear; }
-  @media (prefers-reduced-motion: reduce) { .arm, .g-fl, .g-fr, .g-piece, .bar { transition: none; } }
+/* ===== refinamento visual ===== */
+body{padding:18px;background:radial-gradient(1200px 600px at 50% -10%,#18263a,#0c1119)}
+.top{gap:6px}.top button{border-radius:999px;padding:8px 18px;transition:background .15s,border-color .15s}
+.top button:hover{border-color:#38bdf8}.top button:focus-visible,.jb:focus-visible,.gb button:focus-visible,.b:focus-visible,.em:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
+.pend{background:#16202f;border:1px solid #2a3a52;border-radius:18px;padding:10px;box-shadow:0 18px 50px #0008}
+.scr{border:0;border-radius:10px;font-size:13px;grid-template-rows:42px 1fr 34px}
+.tabs{padding-right:6px}.tabs div{width:64px;font-size:10px}.tabs .tt{width:auto;flex:1;align-items:flex-start;padding-left:16px;font-size:12px;color:#bcd3ea;letter-spacing:.3px}
+.tabs .sim{color:#fff;font-size:12px;margin-right:8px}
+.pn{border-radius:8px;margin:4px}.pn h4,.mid h4{font-size:12px;letter-spacing:.2px}
+.jb{border-radius:10px;transition:background .12s,transform .08s;box-shadow:0 2px 0 #2a8fb8}.jb:hover{background:#4ab9df}.jb:active{transform:translateY(2px);box-shadow:none}
+.mid{padding:4px}.viz{border:1px solid #e2e8ee;border-radius:8px;background:linear-gradient(#fff,#f3f7fa)}
+.gi{width:140px;left:8px;bottom:8px;border-radius:8px;padding:6px;font-size:11px;box-shadow:0 2px 8px #0002}.gi svg{height:78px;border-radius:5px;margin-bottom:3px}
+.gb{gap:4px;margin-top:4px}.gb button{font:600 11px 'Segoe UI',Arial;padding:5px 2px;border-radius:5px}.gb button:hover{background:#cfe3ef}.gb input{font:11px 'Segoe UI',Arial;padding:3px 4px;border-radius:5px}
+.tp{font-size:12px;gap:6px}.tp .f{padding:4px 6px;border-radius:4px}
+.js{gap:7px}.j{grid-template-columns:24px 1fr 24px;font-size:11px}.j .jb{height:22px;border-radius:5px;box-shadow:none}.jv{height:24px;border-radius:4px}.jv b{top:4px}.jv span{top:5px}
+.foot{padding:0 14px;font-size:12px;justify-content:space-between}.foot .hint{color:#6b7c8d}.fl{width:auto;gap:8px;font-weight:600}
+.hs .row{display:flex;justify-content:space-between;background:#17314f;border:1px solid #4d7a9a;border-radius:4px;padding:7px 10px;margin-bottom:5px;color:#fff;font-size:13px}.hs .row b{color:#7ff0c0}
+.pan{border-radius:14px;box-shadow:0 18px 50px #0008}.plate{border-radius:8px}.b{transition:filter .15s,box-shadow .15s}.b:not(.led):hover{filter:brightness(1.12)}
 </style>
 </head>
 <body>
-<h1>Gêmeo digital 2D — braço UR3e e garra SCHUNK EGH80 (planta SMART 4.0)</h1>
 
-<div class="toolbar">
-  <div class="field"><label for="apiUrl">URL da API</label>
-    <input type="text" id="apiUrl" value="http://localhost:8080" style="width:250px" placeholder="https://seu-app.onrender.com"></div>
-  <div class="field"><label for="token">Token JWT (ENGINEER)</label>
-    <input type="password" id="token" style="width:250px" placeholder="Cole o token JWT" autocomplete="off"></div>
-  <button id="btnConnect" type="button">Conectar</button>
-  <div class="conn" id="conn" data-s="off" role="status" aria-live="polite">
-    <span class="dot"></span><span id="statusSSE">Desconectado</span>
-  </div>
+<div class="top">
+  <button id="v0" class="on" type="button">Pendant UR (Mover)</button>
+  <button id="v1" type="button">Painel SMART 4.0 (esquerda)</button>
+  <span style="margin-left:auto"><span class="dot" id="dot"></span><span id="st">Desconectado</span></span>
+  <span id="msg" style="width:100%;color:var(--mut);font-size:12px"></span>
 </div>
 
-<div class="grid">
-  <div class="col">
-    <section class="panel">
-      <h2>Braço robótico e garra em tempo real</h2>
-      <div class="stage">
-        <svg viewBox="0 0 600 440" role="img" aria-label="Gêmeo digital do braço UR3e com garra">
-          <defs>
-            <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
-              <path d="M30 0H0V30" fill="none" stroke="#131e30" stroke-width="1"/></pattern>
-            <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
-              <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-          </defs>
-          <rect width="600" height="440" fill="url(#grid)"/>
-          <!-- Bancada da planta -->
-          <rect x="30" y="400" width="540" height="22" rx="3" fill="#1b2638" stroke="#3a4b66" stroke-width="2"/>
-          <rect x="400" y="388" width="130" height="12" rx="2" fill="#26354d" stroke="#3a4b66" stroke-width="1.5"/>
-          <text x="465" y="416" text-anchor="middle" fill="#8ea0b8" font-size="11">Bancada SMART 4.0</text>
-
-          <!-- Base fixa -->
-          <g transform="translate(200,400)">
-            <rect x="-50" y="-14" width="100" height="14" rx="3" fill="#2a3a55" stroke="#5b708f" stroke-width="2"/>
-            <rect x="-26" y="-60" width="52" height="46" rx="5" fill="#344662" stroke="#7d93b3" stroke-width="2"/>
-            <!-- J2 ombro -->
-            <g id="jointJ2" class="arm" transform="translate(0,-60) rotate(0)">
-              <rect x="-15" y="-130" width="30" height="144" rx="15" fill="#3d506e" stroke="#c3d0e3" stroke-width="2"/>
-              <circle r="19" fill="#0d1524" stroke="#38bdf8" stroke-width="3"/><circle r="7" fill="#38bdf8"/>
-              <!-- J3 cotovelo -->
-              <g id="jointJ3" class="arm" transform="translate(0,-120) rotate(0)">
-                <rect x="-12" y="-115" width="24" height="129" rx="12" fill="#3d506e" stroke="#c3d0e3" stroke-width="2"/>
-                <circle r="16" fill="#0d1524" stroke="#38bdf8" stroke-width="3"/><circle r="6" fill="#38bdf8"/>
-                <!-- J4 punho -->
-                <g id="jointJ4" class="arm" transform="translate(0,-105) rotate(0)">
-                  <rect x="-10" y="-36" width="20" height="44" rx="8" fill="#2a3a55" stroke="#c3d0e3" stroke-width="2"/>
-                  <circle r="13" fill="#0d1524" stroke="#38bdf8" stroke-width="2.5"/><circle r="5" fill="#38bdf8"/>
-                  <g id="armGripper" transform="translate(0,-34) rotate(180) scale(.34) translate(-100,-20)"></g>
-                </g>
-              </g>
-            </g>
-          </g>
-        </svg>
-      </div>
-      <div class="kpis">
-        <div class="kpi"><small>Fonte</small><b id="svgSource">SIMULATED</b></div>
-        <div class="kpi"><small>Registrador 1</small><b class="num" id="svgReg1">9</b></div>
-        <div class="kpi"><small>Velocidade (m/s)</small><b class="num" id="svgSpeed">0.15</b></div>
-        <div class="kpi"><small>TCP X (mm)</small><b class="num" id="svgTcpX">-140.9</b></div>
-        <div class="kpi"><small>TCP Y (mm)</small><b class="num" id="svgTcpY">-81.2</b></div>
-        <div class="kpi"><small>TCP Z (mm)</small><b class="num" id="svgTcpZ">550.0</b></div>
-      </div>
-      <div class="joints" id="joints"></div>
-    </section>
+<details class="cfg"><summary>Conexão (API SSE e MQTT)</summary>
+  <div class="r">
+    <input id="api" placeholder="URL da API" value="http://localhost:8080" aria-label="URL da API">
+    <input id="tok" type="password" placeholder="Token JWT (ENGINEER)" aria-label="Token" autocomplete="off">
+    <button id="bSse" type="button">Conectar SSE</button>
+    <label style="align-self:center;font-size:13px"><input type="checkbox" id="pubSim" style="width:auto"> Enviar simulação à API</label>
   </div>
+  <div class="r">
+    <input id="mqUrl" placeholder="Broker MQTT via WebSocket (wss://...)" aria-label="Broker MQTT">
+    <input id="mqTel" placeholder="Tópico de telemetria" value="cobot/telemetry" aria-label="Tópico telemetria">
+    <input id="mqCmd" placeholder="Tópico de comando" value="cobot/command" aria-label="Tópico comando">
+    <button id="bMq" type="button">Conectar MQTT</button>
+  </div>
+</details>
 
-  <div class="col">
-    <section class="panel">
-      <h2>Garra SCHUNK EGH80</h2>
-      <div class="gripper-wrap">
-        <div class="stage"><svg viewBox="0 0 200 170" id="gripperClose" role="img" aria-label="Detalhe da garra"></svg></div>
-        <div>
-          <p style="margin:0 0 8px">
-            <b>Estado:</b> <span id="gState">HOLDING</span>
-            &nbsp;<span id="gLed" class="badge led-GREEN">GREEN</span></p>
-          <p style="margin:0 0 8px"><b>Último comando:</b> <span id="gCmd">EGH Grip</span><br>
-            <b>Peça detectada:</b> <span id="gPiece">Sim</span></p>
-          <small class="muted">Abertura dos dedos: <span class="num" id="gPosMm">18.5</span> mm (<span class="num" id="gOpenPct">23.1</span>%)</small>
-          <div class="bar-bg"><div id="barOpening" class="bar" style="width:23.1%"></div></div>
-          <small class="muted">Força de preensão: <span class="num" id="gForce">50</span>%</small>
-          <div class="bar-bg"><div id="barForce" class="bar force" style="width:50%"></div></div>
+<!-- ===== VIEW 0: PENDANT ===== -->
+<section class="view on" id="view0">
+<div class="pend">
+  <div class="scr">
+    <div class="tabs">
+      <div class="sel"><b>&#10010;</b>Mover</div>
+      <div class="tt">UR3e + SCHUNK EGH80</div>
+      <label class="sim" id="sim"><span>Simulação</span><i></i></label>
+    </div>
+    <div class="body">
+      <div style="display:flex;flex-direction:column;min-height:0">
+        <div class="pn" style="flex:1.05"><h4>Posição do TCP</h4>
+          <div class="jog">
+            <button class="jb" data-t="2" data-d="1" type="button" aria-label="Z+">&#129093;</button><span></span><button class="jb" data-t="2" data-d="-1" type="button" aria-label="Z-">&#129095;</button>
+            <button class="jb" data-t="0" data-d="-1" type="button" aria-label="X-">&#9664;</button><button class="jb" data-t="1" data-d="1" type="button" aria-label="Y+">&#9650;</button><button class="jb" data-t="0" data-d="1" type="button" aria-label="X+">&#9654;</button>
+            <span></span><button class="jb" data-t="1" data-d="-1" type="button" aria-label="Y-">&#9660;</button><span></span>
+          </div></div>
+        <div class="pn" style="flex:1.1"><h4>Orientação do TCP</h4>
+          <div class="jog">
+            <button class="jb" data-t="3" data-d="-1" type="button" aria-label="RX-">&#8630;</button><button class="jb" data-t="4" data-d="1" type="button" aria-label="RY+">&#9650;</button><button class="jb" data-t="3" data-d="1" type="button" aria-label="RX+">&#8631;</button>
+            <button class="jb" data-t="5" data-d="-1" type="button" aria-label="RZ-">&#9664;</button><span></span><button class="jb" data-t="5" data-d="1" type="button" aria-label="RZ+">&#9654;</button>
+            <span></span><button class="jb" data-t="4" data-d="-1" type="button" aria-label="RY-">&#9660;</button><span></span>
+          </div></div>
+      </div>
+      <div class="mid"><h4>Robô</h4>
+        <div class="viz">
+          <svg viewBox="0 0 200 200" aria-label="Robô">
+            <g transform="translate(100,170)">
+              <rect x="-14" y="-6" width="28" height="12" rx="3" fill="#cfd6dc" stroke="#889"/>
+              <g id="rJ2" transform="rotate(0)"><rect x="-5" y="-48" width="10" height="48" rx="4" fill="#e6eaee" stroke="#889"/>
+                <circle cy="0" r="6" fill="#3a8fd0"/>
+                <g id="rJ3" transform="translate(0,-46) rotate(0)"><rect x="-4" y="-44" width="8" height="44" rx="3" fill="#e6eaee" stroke="#889"/><circle r="5" fill="#3a8fd0"/>
+                  <g id="rJ4" transform="translate(0,-42) rotate(0)"><rect x="-4" y="-16" width="8" height="16" rx="3" fill="#cfd6dc" stroke="#889"/><circle r="4" fill="#3a8fd0"/><g id="armG" transform="translate(0,-16) rotate(180) scale(.2) translate(-100,-20)"></g></g>
+                </g></g></g>
+          </svg>
+          <div class="gi"><svg viewBox="0 0 200 170" id="gDet" role="img" aria-label="Garra EGH80"></svg><div>EGH80 <b class="num" id="gMm">18,5</b> mm</div><div class="gb"><button type="button" id="gC">Fechar</button><button type="button" id="gO">Abrir</button></div><div class="gb"><input type="number" id="gmm" value="40" min="0" max="80" aria-label="mm"><button type="button" id="gP">Ir</button></div></div>
         </div>
       </div>
-      <div class="row">
-        <button type="button" class="btn-green" data-cmd="EGH Grip" data-force="80">EGH Grip (fechar)</button>
-        <button type="button" class="btn-blue" data-cmd="EGH Release" data-pos="80" data-force="20">EGH Release (abrir)</button>
+      <div style="display:flex;flex-direction:column;min-height:0">
+        <div class="pn"><h4>Posição da Ferramenta</h4>
+          <div class="tp">
+            <em>X</em><span class="f num" id="t0"></span><small>mm</small><span class="f" style="justify-self:end;background:none;border:0;color:#444;min-width:0">RX</span><span class="f num" id="t3"></span>
+            <em>Y</em><span class="f num" id="t1"></span><small>mm</small><span class="f" style="justify-self:end;background:none;border:0;color:#444;min-width:0">RY</span><span class="f num" id="t4"></span>
+            <em>Z</em><span class="f num" id="t2"></span><small>mm</small><span class="f" style="justify-self:end;background:none;border:0;color:#444;min-width:0">RZ</span><span class="f num" id="t5"></span>
+          </div></div>
+        <div class="pn" style="flex:1"><h4>Posição da Articulação</h4><div class="js" id="js"></div></div>
       </div>
-      <div class="row">
-        <input type="number" id="posMmInput" value="40" min="0" max="80" step="1" aria-label="Posição em mm">
-        <span class="muted">mm</span>
-        <button type="button" class="btn-amber" id="btnPos">EGH Position</button>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="head"><h2 style="margin:0">Rastreabilidade e eventos</h2>
-        <button type="button" class="btn-ghost" id="btnClear">Limpar</button></div>
-      <div id="eventsLog" style="margin-top:10px"><div class="empty" id="emptyLog">Nenhum evento recebido.</div></div>
-    </section>
+    </div>
+    <div class="foot">
+      <div class="fl"><i id="fi"></i><span id="ft">Falha</span></div>
+      <span class="hint">Segure as setas para mover</span>
+    </div>
   </div>
 </div>
+</section>
 
+<!-- ===== VIEW 1: PAINEL ===== -->
+<section class="view" id="view1">
+<div class="pan"><div class="plate">
+  <div class="hmi"><span class="lab">SIMATIC HMI</span>
+    <div class="hs">
+      <div class="tb"><b>4.0</b><span class="num" id="clk"></span></div>
+      <h5>Digitais</h5>
+      <div class="row"><span>Robô</span><b id="hRob">FALHA</b></div><div class="row"><span>Modo</span><b id="hMod">AUTO</b></div><div class="row"><span>Segurança</span><b id="hSeg">OK</b></div>
+    </div>
+  </div>
+  <div>
+    <div class="ctrl">
+      <div class="lg" style="grid-column:1/5;grid-row:1;text-align:left;color:#2b4a63">SMART 4.0</div>
+      <div class="cell">SETUP<button class="b knob" id="pSetup" type="button" aria-label="Setup"></button></div>
+      <div class="cell">START<button class="b g" id="pStart" type="button" aria-label="Start"></button></div>
+      <div class="cell">STOP<button class="b r" id="pStop" type="button" aria-label="Stop"></button></div>
+      <button class="em" id="pEm" type="button" aria-label="Emergência"><i>EMERGÊNCIA</i></button>
+      <div class="cell">RESET<button class="b bl" id="pReset" type="button" aria-label="Reset"></button></div>
+      <div class="cell">SEGURANÇA OK<span class="b g led glow" id="lOk"></span></div>
+      <div class="cell">SEGURANÇA ACIONADA<span class="b r led off" id="lAc"></span></div>
+    </div>
+    <div class="stat" id="pStat"></div>
+  </div>
+</div></div>
+</section>
+
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.5/dist/mqtt.min.js"></script>
 <script>
 (() => {
-  'use strict';
-  const $ = id => document.getElementById(id);
-  const LED = { GREEN: '#22c55e', RED: '#ef4444', BLUE: '#38bdf8', YELLOW: '#eab308' };
-  const JOINT_NAMES = ['J1 Base', 'J2 Ombro', 'J3 Cotovelo', 'J4 Punho 1', 'J5 Punho 2', 'J6 Punho 3'];
-  const STALE_MS = 3000, MAX_CARDS = 100;
-  let evtTel = null, evtEvt = null, lastTel = 0, connected = false, pending = false;
+'use strict';
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 2) => (v == null || isNaN(+v)) ? '—' : (+v).toFixed(d).replace('.', ',');
+const J_NAMES = ['Base', 'Ombro', 'Cotovelo', 'Pulso 1', 'Pulso 2', 'Pulso 3'];
+// Valores iniciais copiados da tela real do pendant
+const S = { j: [-23.00, -114.44, 45.16, -57.58, -91.20, 84.58], t: [-140.93, -81.22, 149.97, 3.121, -0.489, -1.010] };
+const P = { emergency: false, setup: false, state: 'fault' }; // fault | stopped | running
 
-  // Garra desenhada apontando para baixo; origem do flange em (100,20). Reutilizada no braço e no detalhe.
-  const GRIPPER = `
-    <rect x="62" y="76" width="76" height="8" fill="#1b2638" stroke="#5b708f" stroke-width="1.5"/>
-    <rect x="62" y="20" width="76" height="56" rx="6" fill="#0d1524" stroke="#7d93b3" stroke-width="2"/>
-    <text x="100" y="42" text-anchor="middle" fill="#c3d0e3" font-size="11" font-weight="700">SCHUNK</text>
-    <text x="100" y="55" text-anchor="middle" fill="#8ea0b8" font-size="9">EGH80</text>
-    <rect class="g-led" x="70" y="62" width="60" height="8" rx="4" fill="#22c55e" filter="url(#glow)"/>
-    <rect class="g-piece" x="89" y="108" width="22" height="26" rx="2" fill="#f59e0b" stroke="#fde68a" stroke-width="1.5"/>
-    <g class="g-fl"><rect x="0" y="84" width="14" height="66" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/></g>
-    <g class="g-fr"><rect x="0" y="84" width="14" height="66" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/></g>`;
-  $('armGripper').innerHTML = GRIPPER;
-  $('gripperClose').innerHTML = GRIPPER;
-  const grp = {
-    led: document.querySelectorAll('.g-led'), piece: document.querySelectorAll('.g-piece'),
-    fl: document.querySelectorAll('.g-fl'), fr: document.querySelectorAll('.g-fr')
+// ---------- Views ----------
+[0, 1].forEach(i => $('v' + i).onclick = () => {
+  [0, 1].forEach(k => { $('v' + k).classList.toggle('on', k === i); $('view' + k).classList.toggle('on', k === i); });
+});
+
+// ---------- Pendant ----------
+$('js').innerHTML = J_NAMES.map((n, i) => `<div class="j"><button class="jb" data-j="${i}" data-d="-1" type="button" aria-label="${n}-">&#9664;</button>
+  <div class="jv"><span>${n}</span><b class="num" id="jv${i}"></b><u><i id="jk${i}"></i></u></div>
+  <button class="jb" data-j="${i}" data-d="1" type="button" aria-label="${n}+">&#9654;</button></div>`).join('');
+
+function renderPendant() {
+  S.j.forEach((v, i) => { $('jv' + i).textContent = fmt(v); $('jk' + i).style.left = (50 + Math.max(-180, Math.min(180, v)) / 360 * 90) + '%'; });
+  S.t.forEach((v, i) => $('t' + i).textContent = fmt(v, i < 3 ? 2 : 3));
+  $('rJ2').setAttribute('transform', `rotate(${(S.j[1] + 90).toFixed(1)})`);
+  $('rJ3').setAttribute('transform', `translate(0,-46) rotate(${S.j[2].toFixed(1)})`);
+  $('rJ4').setAttribute('transform', `translate(0,-42) rotate(${S.j[3].toFixed(1)})`);
+  pubSim();
+}
+// Jog: segurar o botão move; só funciona com o robô fora de falha/emergência
+let jogTimer = null;
+function startJog(el) {
+  const d = +el.dataset.d, step = () => {
+    if (P.emergency) return;
+    if (el.dataset.j !== undefined) S.j[+el.dataset.j] += d * 0.4;
+    else S.t[+el.dataset.t] += d * (+el.dataset.t < 3 ? 0.5 : 0.004);
+    renderPendant();
   };
+  step(); jogTimer = setInterval(step, 50);
+}
+document.querySelectorAll('.jb[data-d]').forEach(b => {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); startJog(b); });
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => document.addEventListener(ev, () => { clearInterval(jogTimer); jogTimer = null; }));
+$('sim').onclick = () => $('sim').classList.toggle('on');
+const simOn = () => $('sim').classList.contains('on');
 
-  $('joints').innerHTML = JOINT_NAMES.map((n, i) =>
-    `<div class="joint"><small>${n}</small><b class="num" id="svgJ${i}">0.0°</b></div>`).join('');
+// ---------- Painel e estado do robô ----------
+function renderPanel() {
+  const st = P.emergency ? 'fault' : P.state;
+  $('fi').className = st === 'running' ? 'ok' : st === 'stopped' ? 'st' : '';
+  $('ft').textContent = st === 'running' ? 'Normal' : st === 'stopped' ? 'Parado' : 'Falha';
+  $('hRob').textContent = P.emergency ? 'EMERGÊNCIA' : st === 'running' ? 'EM EXECUÇÃO' : st === 'stopped' ? 'PARADO' : 'FALHA';
+  $('hMod').textContent = P.setup ? 'SETUP' : 'AUTO';
+  $('hSeg').textContent = P.emergency ? 'ACIONADA' : 'OK';
+  $('lOk').classList.toggle('off', P.emergency); $('lOk').classList.toggle('glow', !P.emergency);
+  $('lAc').classList.toggle('off', !P.emergency); $('lAc').classList.toggle('glow', P.emergency);
+  $('pEm').classList.toggle('p', P.emergency);
+  $('pReset').classList.toggle('glow', st === 'fault' && !P.emergency);
+  $('pStart').classList.toggle('glow', st === 'running'); $('pStart').classList.toggle('off', st !== 'running');
+  $('pStop').classList.toggle('glow', st === 'stopped'); $('pStop').classList.toggle('off', st !== 'stopped');
+  $('pSetup').style.setProperty('--a', P.setup ? '45deg' : '-45deg');
+  $('pStat').textContent = P.emergency ? 'Emergência acionada. Destrave o botão e pressione RESET.' :
+    st === 'fault' ? 'Falha ativa. Pressione RESET.' : st === 'stopped' ? 'Robô parado. Pressione START.' : 'Robô em execução.';
+  pubPanel();
+}
+$('pEm').onclick = () => { P.emergency = !P.emergency; if (P.emergency) P.state = 'fault'; renderPanel(); };
+$('pReset').onclick = () => { if (!P.emergency && P.state === 'fault') P.state = 'stopped'; renderPanel(); };
+$('pStart').onclick = () => { if (!P.emergency && P.state === 'stopped') P.state = 'running'; renderPanel(); };
+$('pStop').onclick = () => { if (!P.emergency && P.state === 'running') P.state = 'stopped'; renderPanel(); };
+$('pSetup').onclick = () => { P.setup = !P.setup; renderPanel(); };
+setInterval(() => { $('clk').textContent = new Date().toLocaleTimeString('pt-BR') + '  ' + new Date().toLocaleDateString('pt-BR'); }, 1000);
 
-  const num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
-  const fmt = (v, d = 1) => { const n = num(v); return n === null ? '—' : n.toFixed(d); };
-  const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+// ---------- Telemetria (formato do gêmeo anterior) ----------
+function applyTelemetry(d) {
+  if (!d || simOn()) return; // em Simulação os valores locais mandam
+  if (Array.isArray(d.joints_position_deg) && d.joints_position_deg.length === 6) S.j = d.joints_position_deg.map(Number);
+  const t = d.tcp_pose_m;
+  if (t) { S.t[0] = t.x * 1000; S.t[1] = t.y * 1000; S.t[2] = t.z * 1000;
+    if (t.rx !== undefined) { S.t[3] = +t.rx; S.t[4] = +t.ry; S.t[5] = +t.rz; } }
+  renderPendant();
+  if (d.gripper) renderGripper(d.gripper);
+}
+const parse = e => { try { return JSON.parse(e.data); } catch { return null; } };
+let setSt = (k, t) => { $('dot').className = 'dot ' + k; $('st').textContent = t; };
+let tel = null, evs = null, mq = null, lastTel = 0;
 
-  function setStatus(kind, text) {
-    $('conn').dataset.s = kind;
-    setText('statusSSE', text);
-  }
+function card(lines) { $('msg').textContent = lines.map(([l, v]) => `${l}: ${v ?? 'N/A'}`).join(' | '); }
 
-  // Cinemática planar: ângulos relativos J2, J3, J4 (convenção UR: J2 = -90° aponta para cima)
-  function renderArm(joints) {
-    if (!Array.isArray(joints) || joints.length !== 6) return;
-    joints.forEach((v, i) => setText('svgJ' + i, fmt(v) + '°'));
-    const [, j2, j3, j4] = joints.map(Number);
-    if ([j2, j3, j4].some(isNaN)) return;
-    $('jointJ2').setAttribute('transform', `translate(0,-60) rotate(${(j2 + 90).toFixed(2)})`);
-    $('jointJ3').setAttribute('transform', `translate(0,-120) rotate(${j3.toFixed(2)})`);
-    $('jointJ4').setAttribute('transform', `translate(0,-105) rotate(${j4.toFixed(2)})`);
-  }
+$('bSse').onclick = () => {
+  const base = $('api').value.trim().replace(/\/$/, ''), tk = $('tok').value.trim();
+  [tel, evs].forEach(e => e && e.close());
+  const q = tk ? `?access_token=${encodeURIComponent(tk)}` : '';
+  setSt('w', 'Conectando...');
+  tel = new EventSource(`${base}/api/v1/cobot/telemetry/stream${q}`);
+  evs = new EventSource(`${base}/api/cobot/events/stream${q}`);
+  tel.onopen = () => setSt('ok', 'SSE ativo');
+  tel.onerror = () => setSt('w', 'Reconectando...');
+  tel.addEventListener('telemetry', e => { lastTel = Date.now(); applyTelemetry(parse(e)); });
+  evs.onerror = () => card([['Eventos', 'conexão interrompida']], false);
+  evs.addEventListener('inspection', e => { const d = parse(e); if (!d) return; const s = d.resultado || d.inspection_status;
+    card([['Peça', d.qrCode || d.piece_rfid_tag], ['Status', s], ['Garra', d.gripper_action || d.acao]], s === 'INSPECTED_OK'); });
+  evs.addEventListener('gripper', e => { const d = parse(e); if (!d) return; if (d.gripper) renderGripper(d.gripper);
+    card([['Comando da garra', d.command], ['Estado', d.gripper ? `${d.gripper.state} (${d.gripper.position_mm} mm | ${d.gripper.force_percentage}%)` : 'N/A']]); });
+};
+window.addEventListener('pagehide', () => [tel, evs, mq].forEach(e => e && (e.close ? e.close() : e.end())));
 
-  function renderGripper(g) {
-    if (!g) return;
-    const color = LED[g.led_color] || '#475569';
-    grp.led.forEach(e => e.setAttribute('fill', color));
-    const mm = Math.max(0, Math.min(80, num(g.position_mm) ?? 0));
-    const gap = 4 + (mm / 80) * 56; // meia-abertura em px
-    grp.fl.forEach(e => e.setAttribute('transform', `translate(${(100 - gap - 14).toFixed(1)},0)`));
-    grp.fr.forEach(e => e.setAttribute('transform', `translate(${(100 + gap).toFixed(1)},0)`));
-    grp.piece.forEach(e => e.style.opacity = g.piece_detected ? '1' : '0');
-
-    setText('gState', g.state ?? '—');
-    const led = $('gLed');
-    led.textContent = g.led_color || 'N/D';
-    led.className = 'badge led-' + (LED[g.led_color] ? g.led_color : 'NONE');
-    setText('gCmd', g.last_command || '—');
-    setText('gPiece', g.piece_detected ? 'Sim' : 'Não');
-    setText('gPosMm', fmt(g.position_mm));
-    setText('gOpenPct', fmt(g.opening_percentage));
-    setText('gForce', fmt(g.force_percentage, 0));
-    const pct = v => Math.max(0, Math.min(100, num(v) ?? 0)) + '%';
-    $('barOpening').style.width = pct(g.opening_percentage);
-    $('barForce').style.width = pct(g.force_percentage);
-  }
-
-  function render(data) {
-    if (!data) return;
-    renderArm(data.joints_position_deg);
-    const t = data.tcp_pose_m;
-    if (t) {
-      setText('svgTcpX', fmt(num(t.x) * 1000));
-      setText('svgTcpY', fmt(num(t.y) * 1000));
-      setText('svgTcpZ', fmt(num(t.z) * 1000));
-    }
-    renderGripper(data.gripper);
-    if (data.telemetry_source) setText('svgSource', data.telemetry_source);
-    if (data.register_1 !== undefined) setText('svgReg1', data.register_1);
-    if (data.tcp_speed_m_s !== undefined) setText('svgSpeed', fmt(data.tcp_speed_m_s, 2));
-  }
-
-  // Log: textContent evita XSS com dados vindos do servidor
-  function addCard(lines, ok = true) {
-    const empty = $('emptyLog'); if (empty) empty.remove();
-    const log = $('eventsLog');
-    const card = document.createElement('div');
-    card.className = 'card' + (ok ? '' : ' nok');
-    lines.forEach(([label, value]) => {
-      const p = document.createElement('div');
-      const b = document.createElement('strong'); b.textContent = label + ': ';
-      p.append(b, document.createTextNode(String(value ?? 'N/A')));
-      card.append(p);
-    });
-    const tm = document.createElement('time'); tm.textContent = new Date().toLocaleTimeString('pt-BR');
-    card.append(tm);
-    log.prepend(card);
-    while (log.children.length > MAX_CARDS) log.lastChild.remove();
-  }
-
-  const parse = e => { try { return JSON.parse(e.data); } catch { return null; } };
-
-  function connect() {
-    const base = $('apiUrl').value.trim().replace(/\/$/, '');
-    const token = $('token').value.trim();
-    disconnect();
-    setStatus('wait', 'Conectando...');
-    // EventSource não envia headers: o token vai na query string (evite logs de proxy expondo o JWT)
-    const q = token ? `?access_token=${encodeURIComponent(token)}` : '';
-    evtTel = new EventSource(`${base}/api/v1/cobot/telemetry/stream${q}`);
-    evtEvt = new EventSource(`${base}/api/cobot/events/stream${q}`);
-
-    evtTel.onopen = () => { connected = true; lastTel = Date.now(); setStatus('ok', 'Conectado (SSE ativo)'); };
-    evtTel.onerror = () => { connected = false; setStatus('wait', 'Reconectando...'); };
-    evtTel.addEventListener('telemetry', e => {
-      const d = parse(e); if (!d) return;
-      lastTel = Date.now();
-      if (!connected) { connected = true; setStatus('ok', 'Conectado (SSE ativo)'); }
-      render(d);
-    });
-
-    evtEvt.onerror = () => addCard([['Stream de eventos', 'conexão interrompida, tentando reconectar']], false);
-    evtEvt.addEventListener('inspection', e => {
-      const d = parse(e); if (!d) return;
-      const status = d.resultado || d.inspection_status;
-      addCard([
-        ['Peça', d.qrCode || d.piece_rfid_tag],
-        ['Status', status],
-        ['Garra', d.gripper_action || d.acao]
-      ], status === 'INSPECTED_OK');
-    });
-    evtEvt.addEventListener('gripper', e => {
-      const d = parse(e); if (!d) return;
-      const g = d.gripper;
-      if (g) render({ gripper: g, telemetry_source: 'DIGITAL_TWIN_CMD' });
-      addCard([
-        ['Comando da garra', d.command],
-        ['Estado', g ? `${g.state} (${g.position_mm} mm | ${g.force_percentage}%)` : 'N/A']
-      ]);
-    });
-  }
-
-  function disconnect() {
-    if (evtTel) evtTel.close();
-    if (evtEvt) evtEvt.close();
-    evtTel = evtEvt = null; connected = false;
-  }
-
-  async function sendCommand(command, position_mm, force_percentage) {
-    if (pending) return;
-    const base = $('apiUrl').value.trim().replace(/\/$/, '');
-    const token = $('token').value.trim();
-    if (!token) { addCard([['Erro', 'Informe o token JWT (ENGINEER).']], false); return; }
-    const body = { command, force_percentage };
-    if (position_mm !== null && position_mm !== undefined) body.position_mm = position_mm;
-
-    pending = true; setButtons(true);
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 8000);
-    try {
-      const resp = await fetch(`${base}/api/v1/cobot/gripper/command`, {
-        method: 'POST', signal: ctl.signal,
-        headers: { 'Content-Type': 'application/json',
-                   'Authorization': token.startsWith('Bearer ') ? token : `Bearer ${token}` },
-        body: JSON.stringify(body)
-      });
-      const json = await resp.json().catch(() => ({}));
-      if (!resp.ok) {
-        addCard([[`Erro ${resp.status}`, json.detail || 'Verifique o token JWT (ENGINEER)']], false);
-        return;
-      }
-      if (json.gripper) render(json);
-    } catch (err) {
-      addCard([['Falha de conexão', err.name === 'AbortError' ? 'tempo esgotado (8 s)' : err.message]], false);
-    } finally {
-      clearTimeout(timer); pending = false; setButtons(false);
-    }
-  }
-
-  function setButtons(disabled) {
-    document.querySelectorAll('[data-cmd], #btnPos').forEach(b => b.disabled = disabled);
-  }
-
-  function sendPosition() {
-    const input = $('posMmInput');
-    const mm = parseFloat(input.value);
-    if (!Number.isFinite(mm) || mm < 0 || mm > 80) {
-      addCard([['Posição inválida', 'use um valor entre 0 e 80 mm']], false);
-      return;
-    }
-    sendCommand('EGH Position', mm, 60);
-  }
-
-  document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () =>
-    sendCommand(b.dataset.cmd, b.dataset.pos !== undefined ? Number(b.dataset.pos) : null, Number(b.dataset.force))));
-  $('btnPos').addEventListener('click', sendPosition);
-  $('btnConnect').addEventListener('click', connect);
-  $('btnClear').addEventListener('click', () => {
-    $('eventsLog').innerHTML = '<div class="empty" id="emptyLog">Nenhum evento recebido.</div>';
+// ---------- MQTT (telemetria e comando) ----------
+function pubPanel() {
+  if (mq && mq.connected) mq.publish($('mqCmd').value.trim() + '/panel', JSON.stringify({ state: P.emergency ? 'EMERGENCY' : P.state.toUpperCase(), setup: P.setup, safety_ok: !P.emergency }));
+}
+$('bMq').onclick = () => {
+  const url = $('mqUrl').value.trim(); if (!url || typeof mqtt === 'undefined') { card([['MQTT', 'informe o broker WebSocket']], false); return; }
+  if (mq) mq.end(true);
+  setSt('w', 'Conectando MQTT...');
+  mq = mqtt.connect(url, { reconnectPeriod: 3000 });
+  mq.on('connect', () => { setSt('ok', 'MQTT ativo'); mq.subscribe([$('mqTel').value.trim(), $('mqCmd').value.trim()]); });
+  mq.on('reconnect', () => setSt('w', 'Reconectando MQTT...'));
+  mq.on('error', e => card([['MQTT', e.message]], false));
+  mq.on('message', (topic, buf) => {
+    let d; try { d = JSON.parse(buf.toString()); } catch { return; }
+    // aceita {joints_position_deg, tcp_pose_m, gripper} direto, ou comando {command:'MOVE_JOINTS', joints:[...]}
+    if (d.command === 'MOVE_JOINTS' && Array.isArray(d.joints)) d = { joints_position_deg: d.joints };
+    applyTelemetry(d);
   });
-  window.addEventListener('pagehide', disconnect);
+};
 
-  // Watchdog: sinaliza telemetria parada mesmo com o SSE aberto
-  setInterval(() => {
-    if (connected && Date.now() - lastTel > STALE_MS) setStatus('wait', 'Sem telemetria');
-    else if (connected && $('statusSSE').textContent === 'Sem telemetria') setStatus('ok', 'Conectado (SSE ativo)');
-  }, 1000);
+// ---------- Garra (desenho + simulação local) ----------
+const GR = `
+  <rect x="62" y="76" width="76" height="8" fill="#1b2638" stroke="#5b708f" stroke-width="1.5"/>
+  <rect x="62" y="20" width="76" height="56" rx="6" fill="#0d1524" stroke="#7d93b3" stroke-width="2"/>
+  <text x="100" y="42" text-anchor="middle" fill="#c3d0e3" font-size="11" font-weight="700">SCHUNK</text>
+  <text x="100" y="55" text-anchor="middle" fill="#8ea0b8" font-size="9">EGH80</text>
+  <rect class="g-led" x="70" y="62" width="60" height="8" rx="4" fill="#22c55e"/>
+  <rect class="g-piece" x="89" y="108" width="22" height="26" rx="2" fill="#f59e0b" stroke="#fde68a" stroke-width="1.5"/>
+  <g class="g-fl"><rect x="0" y="84" width="14" height="66" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/></g>
+  <g class="g-fr"><rect x="0" y="84" width="14" height="66" rx="2" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/></g>`;
+$('armG').innerHTML = GR; $('gDet').innerHTML = GR;
+const LEDC = { GREEN: '#22c55e', RED: '#ef4444', BLUE: '#38bdf8', YELLOW: '#eab308' };
+const G = { position_mm: 18.5, target: 18.5, led_color: 'GREEN', piece_detected: true, force_percentage: 50, state: 'HOLDING' };
+const qa = q => document.querySelectorAll(q);
+function drawGripper() {
+  const mm = Math.max(0, Math.min(80, G.position_mm)), gap = 4 + mm / 80 * 56;
+  qa('.g-fl').forEach(e => e.setAttribute('transform', `translate(${(100 - gap - 14).toFixed(1)},0)`));
+  qa('.g-fr').forEach(e => e.setAttribute('transform', `translate(${(100 + gap).toFixed(1)},0)`));
+  qa('.g-led').forEach(e => e.setAttribute('fill', LEDC[G.led_color] || '#475569'));
+  qa('.g-piece').forEach(e => e.style.opacity = G.piece_detected ? '1' : '0');
+  $('gMm').textContent = fmt(mm, 1);
+}
+// Resposta/telemetria da API (formato GripperTelemetryModel do cobot-service); ignorada em Simulação
+function renderGripper(g) {
+  if (!g || simOn()) return;
+  clearInterval(gTmr);
+  Object.assign(G, { position_mm: +g.position_mm || 0, led_color: g.led_color, piece_detected: !!g.piece_detected, force_percentage: g.force_percentage, state: g.state });
+  drawGripper();
+}
+let gTmr = null;
+function localCmd(c, mm, force) {
+  let t, st, led, piece = false;
+  if (c === 'EGH Grip') { t = mm ?? 18.5; st = 'HOLDING'; led = 'GREEN'; piece = true; }
+  else if (c === 'EGH Release') { t = mm ?? 80; st = 'OPEN'; led = 'BLUE'; }
+  else { t = mm; if (t >= 76) { st = 'OPEN'; led = 'BLUE'; } else if (t <= 4) { st = 'CLOSED'; led = 'YELLOW'; } else { st = 'OPEN'; led = 'YELLOW'; } }
+  Object.assign(G, { target: t, force_percentage: force, state: 'MOVING', led_color: 'YELLOW', piece_detected: false });
+  clearInterval(gTmr);
+  gTmr = setInterval(() => {
+    const d = G.target - G.position_mm;
+    if (Math.abs(d) <= 1.5) { G.position_mm = G.target; clearInterval(gTmr); Object.assign(G, { state: st, led_color: led, piece_detected: piece }); }
+    else G.position_mm += Math.sign(d) * 1.5;
+    drawGripper();
+  }, 30);
+}
+let pending = false;
+async function cmd(command, pos, force) {
+  if (simOn()) { localCmd(command, pos, force); return; }
+  if (pending) return; const tk = $('tok').value.trim(), base = $('api').value.trim().replace(/\/$/, '');
+  if (!tk) { card([['Erro', 'Informe o token JWT (ENGINEER) ou ligue a Simulação.']]); return; }
+  const body = { command, force_percentage: force }; if (pos != null) body.position_mm = pos;
+  pending = true; const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch(`${base}/api/v1/cobot/gripper/command`, { method: 'POST', signal: ctl.signal,
+      headers: { 'Content-Type': 'application/json', Authorization: tk.startsWith('Bearer ') ? tk : `Bearer ${tk}` }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) card([[`Erro ${r.status}`, j.detail || 'Verifique o token']]); else if (j.gripper) renderGripper(j.gripper);
+  } catch (e) { card([['Falha de conexão', e.name === 'AbortError' ? 'tempo esgotado' : e.message]]); }
+  finally { clearTimeout(tm); pending = false; }
+}
+$('gC').onclick = () => cmd('EGH Grip', null, 80);
+$('gO').onclick = () => cmd('EGH Release', 80, 20);
+$('gP').onclick = () => { const mm = parseFloat($('gmm').value); if (!(mm >= 0 && mm <= 80)) { card([['Posição inválida', 'use 0 a 80 mm']]); return; } cmd('EGH Position', mm, 60); };
 
-  // Pose inicial antes de conectar
-  render({
-    joints_position_deg: [0, -75, 45, -60, 0, 0],
-    tcp_pose_m: { x: -0.1409, y: -0.0812, z: 0.550 },
-    gripper: { state: 'HOLDING', position_mm: 18.5, opening_percentage: 23.1, force_percentage: 50,
-               led_color: 'GREEN', piece_detected: true, last_command: 'EGH Grip' },
-    telemetry_source: 'SIMULATED', register_1: 9, tcp_speed_m_s: 0.15
-  });
+// Simulação publicada na API: alimenta o gêmeo do cobot-service (POST /api/v1/cobot/telemetry)
+let lastPub = 0;
+function pubSim() {
+  if (!simOn() || !$('pubSim').checked) return;
+  const n = Date.now(); if (n - lastPub < 500) return; lastPub = n;
+  const tk = $('tok').value.trim(); if (!tk) return;
+  fetch(`${$('api').value.trim().replace(/\/$/, '')}/api/v1/cobot/telemetry`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: tk.startsWith('Bearer ') ? tk : `Bearer ${tk}` },
+    body: JSON.stringify({ telemetry_source: 'SIMULATED', joints_position_deg: S.j, tcp_pose_m: { x: S.t[0] / 1000, y: S.t[1] / 1000, z: S.t[2] / 1000 } }) }).catch(() => {});
+}
 
-  if (location.protocol.startsWith('http')) {
-    $('apiUrl').value = location.origin;
-    connect();
-  }
+drawGripper();
+renderPendant(); renderPanel();
+if (location.protocol.startsWith('http')) { $('api').value = location.origin; }
 })();
 </script>
 </body>
