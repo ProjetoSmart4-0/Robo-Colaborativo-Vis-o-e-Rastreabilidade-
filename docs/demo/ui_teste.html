@@ -137,15 +137,15 @@ body{padding:18px;background:radial-gradient(1200px 600px at 50% -10%,#18263a,#0
 
 <details class="cfg"><summary>Conexão (API SSE e MQTT)</summary>
   <div class="r">
-    <input id="api" placeholder="URL da API" value="http://localhost:8080" aria-label="URL da API">
+    <input id="api" placeholder="URL da API" value="https://cobot-service.onrender.com" aria-label="URL da API">
     <input id="tok" type="password" placeholder="Token JWT (ENGINEER)" aria-label="Token" autocomplete="off">
     <button id="bSse" type="button">Conectar SSE</button>
     <label style="align-self:center;font-size:13px"><input type="checkbox" id="pubSim" style="width:auto"> Enviar simulação à API</label>
   </div>
   <div class="r">
     <input id="mqUrl" placeholder="Broker MQTT via WebSocket (wss://...)" aria-label="Broker MQTT">
-    <input id="mqTel" placeholder="Tópico de telemetria" value="cobot/telemetry" aria-label="Tópico telemetria">
-    <input id="mqCmd" placeholder="Tópico de comando" value="cobot/command" aria-label="Tópico comando">
+    <input id="mqTel" placeholder="Tópico de telemetria" value="smart40/n2/cobot/status" aria-label="Tópico telemetria">
+    <input id="mqCmd" placeholder="Tópico de comando" value="smart40/n2/cobot/gripper" aria-label="Tópico comando">
     <button id="bMq" type="button">Conectar MQTT</button>
   </div>
 </details>
@@ -318,7 +318,7 @@ function applyTelemetry(d) {
 }
 const parse = e => { try { return JSON.parse(e.data); } catch { return null; } };
 let setSt = (k, t) => { $('dot').className = 'dot ' + k; $('st').textContent = t; };
-let tel = null, evs = null, mq = null, lastTel = 0;
+let tel = null, evs = null, mq = null, lastTel = 0, sseOk = false;
 
 function card(lines) { $('msg').textContent = lines.map(([l, v]) => `${l}: ${v ?? 'N/A'}`).join(' | '); }
 
@@ -329,8 +329,8 @@ $('bSse').onclick = () => {
   setSt('w', 'Conectando...');
   tel = new EventSource(`${base}/api/v1/cobot/telemetry/stream${q}`);
   evs = new EventSource(`${base}/api/cobot/events/stream${q}`);
-  tel.onopen = () => setSt('ok', 'SSE ativo');
-  tel.onerror = () => setSt('w', 'Reconectando...');
+  tel.onopen = () => { sseOk = true; lastTel = Date.now(); setSt('ok', 'SSE ativo'); };
+  tel.onerror = () => { sseOk = false; setSt('w', 'Reconectando...'); };
   tel.addEventListener('telemetry', e => { lastTel = Date.now(); applyTelemetry(parse(e)); });
   evs.onerror = () => card([['Eventos', 'conexão interrompida']], false);
   evs.addEventListener('inspection', e => { const d = parse(e); if (!d) return; const s = d.resultado || d.inspection_status;
@@ -436,7 +436,12 @@ function pubSim() {
 
 drawGripper();
 renderPendant(); renderPanel();
-if (location.protocol.startsWith('http')) { $('api').value = location.origin; }
+if (location.protocol.startsWith('http')) { $('api').value = location.origin; $('bSse').click(); }
+// Watchdog: sinaliza telemetria parada mesmo com o SSE aberto (como na tela antiga)
+setInterval(() => {
+  if (!sseOk || simOn()) return;
+  if (Date.now() - lastTel > 3000) setSt('w', 'Sem telemetria'); else if ($('st').textContent === 'Sem telemetria') setSt('ok', 'SSE ativo');
+}, 1000);
 })();
 </script>
 </body>
